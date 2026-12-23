@@ -127,7 +127,7 @@ test("opens new deposits in a modal and edits in a responsive side panel", async
   assert.match(page, /className="savings-form-modal-backdrop"/);
   assert.match(page, /className="savings-side-editor"/);
   assert.match(page, /savings-side-editor-open/);
-  assert.match(page, /Thêm khoản mới ngay tại đây, không cần cuộn về đầu trang/);
+  assert.match(page, /Xem sổ tiết kiệm/);
   assert.match(page, /mode !== "add"/);
   assert.doesNotMatch(page, /scrollIntoView/);
   assert.match(form, /className="btn-cancel"/);
@@ -372,7 +372,7 @@ test("includes invite-only realtime cloud accounts with per-user database isolat
   assert.match(page, /writeCloudState\(activeSession, state\)/);
   assert.match(page, /subscribeToCloudState<unknown>/);
   assert.match(page, /skipNextCloudWriteRef/);
-  assert.match(page, /Realtime đang hoạt động/);
+  assert.match(page, /Đã kết nối/);
   assert.match(client, /create_user: false/);
   assert.match(client, /grant_type=password/);
   assert.match(client, /grant_type=refresh_token/);

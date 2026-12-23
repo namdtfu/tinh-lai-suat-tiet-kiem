@@ -179,6 +179,7 @@ export default function Home() {
   const [financialGoals, setFinancialGoals] = useState<FinancialGoal[]>([]);
   const [versionHistory, setVersionHistory] = useState<AppVersion[]>([]);
   const [safetySnapshots, setSafetySnapshots] = useState<SafetySnapshot[]>([]);
+  const [view, setView] = useState("Khoản gửi");
   const [activeWorkspace, setActiveWorkspace] =
     useState<AppWorkspace>("savings");
   const [form, setForm] = useState<SavingsForm>(createEmptySavingsForm());
@@ -1709,29 +1710,14 @@ export default function Home() {
   const appHeader = (
     <>
       <header className={`hero${activeWorkspace === "goals" ? " goals-hero" : ""}`}>
-        <div className="hero-copy">
-          <span className="eyebrow">
-              {activeWorkspace === "goals"
-                ? "MỤC TIÊU TÀI CHÍNH"
-                : activeWorkspace === "backup"
-                  ? "AN TOÀN DỮ LIỆU"
-                : "SỔ TIẾT KIỆM CÁ NHÂN"}
-          </span>
-          <h1>
-              {activeWorkspace === "goals"
-                ? "Mỗi mục tiêu đều có một đường đi"
-                : activeWorkspace === "backup"
-                  ? "Sao lưu tất cả, khôi phục chủ động"
-                : "Tính lãi suất tiết kiệm"}
-          </h1>
-          <p>
-              {activeWorkspace === "goals"
-                ? "Chọn khoản gửi cho từng mục tiêu và theo dõi số tiền còn thiếu."
-                : activeWorkspace === "backup"
-                  ? "Tải toàn bộ dữ liệu về máy và giữ các bản sao an toàn độc lập với đồng bộ đám mây."
-                : "Theo dõi từng khoản gửi, lãi sau khấu trừ và số tiền dự kiến khi đáo hạn — tất cả trong một nơi."}
-          </p>
-        </div>
+        <h1 className="brand">
+          <svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true">
+            <rect width="36" height="36" rx="11" fill="#6741ca"/>
+            <path d="M8 24V12L18 22L28 12V24" stroke="white" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
+            <circle cx="18" cy="11" r="3" fill="#b9f5dc"/>
+          </svg>
+          MoneyMind
+        </h1>
         {authStatus === "signed-in" && cloudSession ? (
           <div className="account-pill">
             <div>
@@ -1749,10 +1735,10 @@ export default function Home() {
                   : cloudSyncStatus === "error"
                     ? "Chưa đồng bộ"
                     : realtimeStatus === "connected"
-                      ? "Realtime đang hoạt động"
+                      ? "Đã kết nối"
                       : realtimeStatus === "connecting"
-                        ? "Đang kết nối realtime"
-                        : "Đã lưu · realtime gián đoạn"}
+                        ? "Đang kết nối"
+                        : "Đã lưu · mất kết nối trực tiếp"}
               </strong>
               <small>{cloudSession.user.email}</small>
             </div>
@@ -1915,12 +1901,13 @@ export default function Home() {
           className="savings-command-bar"
           aria-label="Thao tác khoản gửi"
         >
-          <div>
-            <span className="section-kicker">TÍCH LŨY</span>
-            <strong>Quản lý các khoản gửi</strong>
-            <small>
-              Thêm khoản mới ngay tại đây, không cần cuộn về đầu trang.
-            </small>
+          <div className="balance">
+            <span>Tổng vốn gửi</span>
+            <strong>{formatCurrency(summary.principal)}</strong>
+          </div>
+          <div className="earnings">
+            <div><span>Lãi ròng tích lũy</span><b>+{formatCurrency(summary.accruedInterestAfterTax)}</b></div>
+            <div><span>Lãi ròng hôm nay</span><b>+{formatCurrency(summary.todayInterestAfterTax)}</b></div>
           </div>
           <button type="button" onClick={openDepositForm}>
             <span aria-hidden="true">+</span>
@@ -1940,54 +1927,71 @@ export default function Home() {
             </button>
           </div>
         )}
-        <ActionCenter
-          maturityAlerts={maturityAlerts}
-          onOpenSettlement={openSettlement}
-          reminderCount={reminderCount}
-          today={today}
-        />
-        <SavingsOverview
-          savings={savings}
-          summary={summary}
-          today={today}
-        />
-        <MaturityCashflow
-          activeSavings={activeSavings}
-          maturityAlerts={maturityAlerts}
-          monthlyInterestTarget={monthlyInterestTarget}
-          today={today}
-        />
-        <InterestGoalPlanner
-          currentMonthlyInterestEstimate={currentMonthlyInterestEstimate}
-          currentPortfolio={currentPortfolio}
-          effectiveGoalRate={effectiveGoalRate}
-          goalContribution={goalContribution}
-          goalInterestRate={goalInterestRate}
-          goalMonthlyContribution={goalMonthlyContribution}
-          goalMonthlyInterest={goalMonthlyInterest}
-          goalPlan={goalPlan}
-          onGoalInterestRateChange={setGoalInterestRate}
-          onGoalMonthlyContributionChange={setGoalMonthlyContribution}
-          onGoalMonthlyInterestChange={setGoalMonthlyInterest}
-          suggestedGoalRate={suggestedGoalRate}
-        />
-        <SavingsList
-          collapsedRates={collapsedRates}
-          expandedHistoryId={expandedHistoryId}
-          onDelete={handleDelete}
-          onFinalizeItemName={finalizeItemName}
-          onOpenSettlement={openSettlement}
-          onPrepareItem={prepareItem}
-          onToggleGroup={toggleGroup}
-          onToggleHistory={(id) =>
-            setExpandedHistoryId((current) =>
-              current === id ? null : id,
-            )
-          }
-          onUpdateItemName={updateItemName}
-          savings={savings}
-          today={today}
-        />
+        <nav className="book-nav" aria-label="Xem sổ tiết kiệm">
+          {["Khoản gửi", "Đáo hạn", "Phân tích", "Kế hoạch"].map((name) => (
+            <button key={name} type="button" aria-pressed={view === name} onClick={() => setView(name)}>
+              {name}
+              {name === "Đáo hạn" && reminderCount > 0 && <sup>{reminderCount}</sup>}
+            </button>
+          ))}
+        </nav>
+        <div hidden={view !== "Khoản gửi"}>
+          <SavingsList
+            onAdd={openDepositForm}
+            collapsedRates={collapsedRates}
+            expandedHistoryId={expandedHistoryId}
+            onDelete={handleDelete}
+            onFinalizeItemName={finalizeItemName}
+            onOpenSettlement={openSettlement}
+            onPrepareItem={prepareItem}
+            onToggleGroup={toggleGroup}
+            onToggleHistory={(id) =>
+              setExpandedHistoryId((current) =>
+                current === id ? null : id,
+              )
+            }
+            onUpdateItemName={updateItemName}
+            savings={savings}
+            today={today}
+          />
+        </div>
+        <div hidden={view !== "Đáo hạn"}>
+          <ActionCenter
+            maturityAlerts={maturityAlerts}
+            onOpenSettlement={openSettlement}
+            reminderCount={reminderCount}
+            today={today}
+          />
+          <MaturityCashflow
+            activeSavings={activeSavings}
+            maturityAlerts={maturityAlerts}
+            monthlyInterestTarget={monthlyInterestTarget}
+            today={today}
+          />
+        </div>
+        <div hidden={view !== "Phân tích"}>
+          <SavingsOverview
+            savings={savings}
+            summary={summary}
+            today={today}
+          />
+        </div>
+        <div hidden={view !== "Kế hoạch"}>
+          <InterestGoalPlanner
+            currentMonthlyInterestEstimate={currentMonthlyInterestEstimate}
+            currentPortfolio={currentPortfolio}
+            effectiveGoalRate={effectiveGoalRate}
+            goalContribution={goalContribution}
+            goalInterestRate={goalInterestRate}
+            goalMonthlyContribution={goalMonthlyContribution}
+            goalMonthlyInterest={goalMonthlyInterest}
+            goalPlan={goalPlan}
+            onGoalInterestRateChange={setGoalInterestRate}
+            onGoalMonthlyContributionChange={setGoalMonthlyContribution}
+            onGoalMonthlyInterestChange={setGoalMonthlyInterest}
+            suggestedGoalRate={suggestedGoalRate}
+          />
+        </div>
         {settlingId !== null && (
           <SettlementModal
             draft={settlementDraft}

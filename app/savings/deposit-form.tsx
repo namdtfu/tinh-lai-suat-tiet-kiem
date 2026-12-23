@@ -274,9 +274,10 @@ export default function DepositForm({
               </div>
             </div>
 
-            <div className="rate-manager">
+            <details className="rate-manager">
+              <summary>Quản lý lãi suất đã lưu</summary>
               <div className="rate-manager-copy">
-                <h3>Quản lý lãi suất nhanh</h3>
+
                 <p>Thêm các mức bạn thường dùng để chọn nhanh cho lần sau.</p>
               </div>
               <div className="rate-add-row">
@@ -325,7 +326,7 @@ export default function DepositForm({
                   <span className="muted-copy">Chưa có mức lãi suất lưu sẵn.</span>
                 )}
               </div>
-            </div>
+            </details>
 
             <div className="form-actions">
               <button type="submit" className="btn-primary">

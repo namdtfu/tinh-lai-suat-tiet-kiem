@@ -9,6 +9,7 @@ import {
   formatRate,
   getTermProgress,
   sortSavingsNewestFirst,
+  signedDaysBetween,
   type SavingsCycle,
   type SavingsItem,
 } from "@/lib/savings";
@@ -17,6 +18,7 @@ import type { SavingsFormMode } from "./deposit-form";
 export default function SavingsList({
   collapsedRates,
   expandedHistoryId,
+  onAdd,
   onDelete,
   onFinalizeItemName,
   onOpenSettlement,
@@ -29,6 +31,7 @@ export default function SavingsList({
 }: {
   collapsedRates: Set<number>;
   expandedHistoryId: number | null;
+  onAdd: () => void;
   onDelete: (id: number) => void;
   onFinalizeItemName: (id: number, name: string) => void;
   onOpenSettlement: (item: SavingsItem) => void;
@@ -47,15 +50,40 @@ export default function SavingsList({
     [savings],
   );
   const settledSavingsCount = savings.length - activeSavings.length;
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("all");
+  const [selectedRate, setSelectedRate] = useState("");
+  const rates = [...new Set(savings.map(item => item.interestRate))].sort((a,b) => b-a);
+  const rateFilter = rates.some(rate => String(rate) === selectedRate) ? selectedRate : "";
+  const filtering = Boolean(query.trim() || status !== "all" || rateFilter);
+  function clearFilters() {
+    setQuery("");
+    setStatus("all");
+    setSelectedRate("");
+  }
   const groupedSavings = useMemo(() => {
     const groups = new Map<number, SavingsItem[]>();
+    const fold = (value: string) => value.toLowerCase().normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/[.,\s]/g, "");
+    const keyword = fold(query);
     sortSavingsNewestFirst(savings).forEach((item) => {
+      const settled = item.status === "settled";
+      if (rateFilter && String(item.interestRate) !== rateFilter) return;
+      if (status === "settled" && !settled) return;
+      if (status === "active" && settled) return;
+      if (status === "due" || status === "late") {
+        if (settled || item.termType === "open-ended") return;
+        const days = signedDaysBetween(today, item.maturityDate);
+        if (status === "late" ? days >= 0 : days < 0 || days > 30) return;
+      }
+      if (keyword && ![item.name, item.bankName ?? "", String(item.amount)]
+        .some(value => fold(value).includes(keyword))) return;
       const group = groups.get(item.interestRate) ?? [];
       group.push(item);
       groups.set(item.interestRate, group);
     });
     return [...groups.entries()].sort(([rateA], [rateB]) => rateB - rateA);
-  }, [savings]);
+  }, [savings, query, status, rateFilter, today]);
 
   function toggleItemDetails(id: number) {
     setExpandedItemIds((current) => {
@@ -87,19 +115,36 @@ export default function SavingsList({
               <button
                 type="button"
                 className="btn-secondary"
-                onClick={() =>
-                  document
-                    .getElementById("deposit-form")
-                    ?.scrollIntoView({ behavior: "smooth" })
-                }
+                onClick={onAdd}
               >
                 Bắt đầu ngay
               </button>
             </div>
           ) : (
             <div className="savings-list">
+              <div className="book-tools">
+                <label className="book-search">
+                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+                  <input type="search" aria-label="Tìm khoản gửi" placeholder="Tên, ngân hàng hoặc số tiền" value={query} onChange={e => setQuery(e.target.value)}/>
+                </label>
+                <select aria-label="Trạng thái khoản gửi" value={status} onChange={e => setStatus(e.target.value)}>
+                  <option value="all">Mọi trạng thái</option>
+                  <option value="active">Đang gửi</option>
+                  <option value="due">Đáo hạn trong 30 ngày</option>
+                  <option value="late">Quá hạn</option>
+                  <option value="settled">Đã tất toán</option>
+                </select>
+                <select aria-label="Lọc theo lãi suất" value={rateFilter} onChange={e => setSelectedRate(e.target.value)}>
+                  <option value="">Mọi lãi suất</option>
+                  {rates.map(rate => <option key={rate} value={rate}>{formatRate(rate)}%/năm</option>)}
+                </select>
+              </div>
+              {filtering && <div className="book-results" role="status">
+                {groupedSavings.length ? groupedSavings.reduce((sum, [,items]) => sum + items.length, 0) + " kết quả" : "Không tìm thấy khoản gửi"}
+                <button type="button" onClick={clearFilters}>Xóa bộ lọc</button>
+              </div>}
               {groupedSavings.map(([rate, items]) => {
-                const isCollapsed = collapsedRates.has(rate);
+                const isCollapsed = !filtering && collapsedRates.has(rate);
                 const activeGroupItems = items.filter(
                   (item) => item.status !== "settled",
                 );
@@ -135,7 +180,7 @@ export default function SavingsList({
                       </div>
                       <div className="group-summary">
                         <div>
-                          <span>Lãi kỳ hiện tại đến hôm nay</span>
+                          <span>Lãi ròng tích lũy</span>
                           <strong>
                             +{formatCurrency(groupAccruedInterest)}
                           </strong>
@@ -148,7 +193,7 @@ export default function SavingsList({
                         </div>
                         <button
                           type="button"
-                          className="btn-toggle"
+                          className="btn-toggle" hidden={filtering}
                           onClick={() => onToggleGroup(rate)}
                           aria-expanded={!isCollapsed}
                           aria-label={
@@ -227,6 +272,7 @@ export default function SavingsList({
                                 {isItemExpanded ? "−" : "+"}
                               </button>
                               <div className="item-name-section">
+                                {!isItemExpanded && <strong className="deposit-title">{item.name}</strong>}
                                 <label htmlFor={`name-${item.id}`}>
                                   Tên khoản gửi
                                 </label>
@@ -235,6 +281,7 @@ export default function SavingsList({
                                   type="text"
                                   className="item-name-input"
                                   value={item.name}
+                                  hidden={!isItemExpanded}
                                   readOnly={!isItemExpanded}
                                   onChange={(event) =>
                                     onUpdateItemName(item.id, event.target.value)
@@ -246,6 +293,9 @@ export default function SavingsList({
                                     )
                                   }
                                 />
+                                {!isItemExpanded && <small className="term-caption">
+                                  {isSettled ? "Đã tất toán" : isOpenEnded ? "Không kỳ hạn" : item.maturityDate <= today ? "Đã đáo hạn" : item.term + " tháng"} · {formatDate(item.startDate)}
+                                </small>}
                                 <div className="item-status-line">
                                   <span className={isSettled ? "status-badge settled" : !isOpenEnded && item.maturityDate <= today ? "status-badge matured" : "status-badge active"}>
                                     {isSettled
@@ -265,8 +315,8 @@ export default function SavingsList({
                                 </div>
                               </div>
                               <div className="item-compact-metric item-compact-date">
-                                <span>Ngày bắt đầu</span>
-                                <strong>{formatDate(item.startDate)}</strong>
+                                <span>{isSettled ? "Tất toán" : isOpenEnded ? "Ngày gửi" : "Đáo hạn"}</span>
+                                <strong>{isSettled ? (item.settledAt ? formatDate(item.settledAt) : "Đã tất toán") : isOpenEnded ? formatDate(item.startDate) : formatDate(item.maturityDate)}</strong>
                               </div>
                               <div className="item-amount">
                                 <span>Vốn gửi</span>
