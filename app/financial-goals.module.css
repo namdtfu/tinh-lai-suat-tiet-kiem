@@ -136,3 +136,45 @@
   .modalActions {bottom:-16px}
   .formGrid input,.formGrid select {font-size:1rem}
 }
+
+.goalOverview { position:relative; isolation:isolate; overflow-wrap:anywhere; }
+.goalOverview .cardActions { position:relative; z-index:1; }
+.openDeposits {
+  display:flex; justify-content:space-between; align-items:center; gap:8px;
+  margin-top:12px; width:100%; min-height:44px; padding:8px 14px;
+  border:0; border-radius:12px; background:var(--tint); color:var(--accent);
+  font-size:.9rem; font-weight:650; cursor:pointer;
+}
+.openDeposits span { font-size:1.4rem; line-height:1; }
+.openDeposits::after { content:""; position:absolute; inset:0; border-radius:12px; }
+.openDeposits:focus-visible::after { outline:2px solid var(--accent); outline-offset:4px; }
+.openDeposits:hover { box-shadow:inset 0 0 0 1px var(--gold); }
+.depositDialog {
+  position:fixed; inset:0; margin:auto; width:min(560px,94vw); max-width:94vw;
+  max-height:88dvh; padding:0; color:var(--ink); background:var(--surface);
+  border:1px solid var(--line); border-radius:20px; box-shadow:var(--shadow);
+  overflow-y:auto; overscroll-behavior:contain; text-align:left;
+}
+.depositDialog::backdrop { background:rgb(20 14 9 / 55%); }
+.depositHeading {
+  position:sticky; top:0; display:flex; justify-content:space-between; gap:12px;
+  align-items:center; background:var(--surface); border-bottom:1px solid var(--line);
+  padding:14px 20px;
+}
+.depositHeading h3,.depositEntry h4 {margin:0; color:var(--ink); font-weight:700; line-height:1.4}
+.depositHeading h3 {font-size:1.2rem}
+.depositHeading button {
+  flex:none; width:44px; height:44px; padding:0; border:0; cursor:pointer;
+  border-radius:50%; background:var(--surface-soft); color:var(--ink); font-size:1.5rem;
+}
+.depositBody {padding:16px clamp(12px,4vw,22px) 24px}
+.depositDialog small {display:block; font-size:.82rem; color:var(--muted); line-height:1.55}
+.depositTotals {background:var(--tint); border-radius:14px; padding:14px}
+.depositEntry {padding:18px 0; border-bottom:1px solid var(--line); margin-bottom:6px}
+.depositEntry h4 {font-size:1rem; margin-bottom:4px}
+.depositAmounts {margin:0; display:grid; gap:6px; font-size:.9rem; font-variant-numeric:tabular-nums}
+.depositEntry .depositAmounts {margin-top:12px}
+.depositAmounts div {display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px 10px}
+.depositAmounts dd {margin:0 0 0 auto; font-weight:650}
+.depositAmounts div:nth-child(2) dd {color:var(--mint)}
+.depositAmounts div:last-child {font-weight:700; color:var(--accent)}

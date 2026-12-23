@@ -1,5 +1,6 @@
 "use client";
 
+import GoalDeposits from "./goal-deposits";
 import ContributionEditor from "./contribution-editor";
 import type { SavingsItem } from "@/lib/savings";
 import { Plan } from "./outlook";
@@ -290,68 +291,76 @@ export default function FinancialGoals({
             const sourceCount = sources.length;
             return (
               <article className={styles.goalCard} key={goal.id}>
-                <div className={styles.cardHeading}>
-                  <span className={styles.goalIcon} aria-hidden="true">
-                    {meta.icon}
-                  </span>
-                  <div>
-                    <small>{meta.label}</small>
-                    <h3>{goal.name}</h3>
+                <div className={styles.goalOverview}>
+                  <div className={styles.cardHeading}>
+                    <span className={styles.goalIcon} aria-hidden="true">
+                      {meta.icon}
+                    </span>
+                    <div>
+                      <small>{meta.label}</small>
+                      <h3>{goal.name}</h3>
+                    </div>
+                    <div className={styles.cardActions}>
+                      <button
+                        type="button"
+                        onClick={() => editGoal(goal)}
+                        aria-label={`Sửa ${goal.name}`}
+                      >
+                        Sửa
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeGoal(goal)}
+                        aria-label={`Xóa ${goal.name}`}
+                      >
+                        ×
+                      </button>
+                    </div>
                   </div>
-                  <div className={styles.cardActions}>
-                    <button
-                      type="button"
-                      onClick={() => editGoal(goal)}
-                      aria-label={`Sửa ${goal.name}`}
-                    >
-                      Sửa
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => removeGoal(goal)}
-                      aria-label={`Xóa ${goal.name}`}
-                    >
-                      ×
-                    </button>
+                  <div className={styles.amountRow}>
+                    <div>
+                      <span>Đã có</span>
+                      <strong>{formatCurrency(progress.currentAmount)}</strong>
+                    </div>
+                    <div>
+                      <span>Mục tiêu</span>
+                      <strong>{formatCurrency(goal.targetAmount)}</strong>
+                    </div>
                   </div>
-                </div>
-                <div className={styles.amountRow}>
-                  <div>
-                    <span>Đã có</span>
-                    <strong>{formatCurrency(progress.currentAmount)}</strong>
+                  <div className={styles.progressHeader}>
+                    <span>{Math.round(progress.percentage)}% hoàn thành</span>
+                    <span>Còn {formatCurrency(progress.remaining)}</span>
                   </div>
-                  <div>
-                    <span>Mục tiêu</span>
-                    <strong>{formatCurrency(goal.targetAmount)}</strong>
+                  <div
+                    className={styles.progressTrack}
+                    role="progressbar"
+                    aria-label={`Tiến độ ${goal.name}`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(progress.percentage)}
+                  >
+                    <span style={{ width: `${progress.percentage}%` }} />
                   </div>
+                  <footer>
+                    <span>
+                      {sourceCount
+                        ? `${sourceCount} khoản gửi liên kết`
+                        : "Chưa chọn khoản gửi"}
+                    </span>
+                    <span>
+                      {goal.deadline
+                        ? `Hạn ${new Intl.DateTimeFormat("vi-VN").format(new Date(`${goal.deadline}T00:00:00`))}`
+                        : "Không đặt thời hạn"}
+                    </span>
+                  </footer>
+                  {goal.autoOwner && <small>Tự động · {goal.autoOwner}</small>}
+                  <GoalDeposits
+                    name={goal.name}
+                    sources={sources}
+                    deposits={deposits}
+                    total={progress.currentAmount}
+                  />
                 </div>
-                <div className={styles.progressHeader}>
-                  <span>{Math.round(progress.percentage)}% hoàn thành</span>
-                  <span>Còn {formatCurrency(progress.remaining)}</span>
-                </div>
-                <div
-                  className={styles.progressTrack}
-                  role="progressbar"
-                  aria-label={`Tiến độ ${goal.name}`}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(progress.percentage)}
-                >
-                  <span style={{ width: `${progress.percentage}%` }} />
-                </div>
-                <footer>
-                  <span>
-                    {sourceCount
-                      ? `${sourceCount} khoản gửi liên kết`
-                      : "Chưa chọn khoản gửi"}
-                  </span>
-                  <span>
-                    {goal.deadline
-                      ? `Hạn ${new Intl.DateTimeFormat("vi-VN").format(new Date(`${goal.deadline}T00:00:00`))}`
-                      : "Không đặt thời hạn"}
-                  </span>
-                </footer>
-                {goal.autoOwner && <small>Tự động · {goal.autoOwner}</small>}
                 {!goal.contributionPlan && (
                   <Plan
                     capital={progress.currentAmount}
