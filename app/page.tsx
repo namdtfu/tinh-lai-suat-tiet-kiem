@@ -1966,6 +1966,7 @@ export default function Home() {
             exchangeSettings={exchangeSettings}
             goals={financialGoals}
             onChange={saveGoals}
+            deposits={savings}
             savingsSources={goalSavingsSources}
           />
           <footer><p>MoneyMind · Mỗi khoản gửi được tính theo giá trị hiện tại, gồm cả lãi đã tích lũy.</p></footer>

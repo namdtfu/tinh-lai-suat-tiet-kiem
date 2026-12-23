@@ -59,7 +59,10 @@ export function atDate(
 ) {
   return items.reduce((sum, item) => {
     if (date < item.startDate) return sum;
-    const days = signedDaysBetween(item.maturityDate < start ? start : item.maturityDate, date);
+    const days = signedDaysBetween(
+      item.maturityDate < start ? start : item.maturityDate,
+      date,
+    );
     if (renew !== null && item.termType !== "open-ended" && days > 0)
       return (
         sum +
@@ -96,4 +99,57 @@ export function reminders(items: SavingsItem[], lead: number) {
     "END:VCALENDAR",
     "",
   ].join("\r\n");
+}
+
+import { addDays, calculateAccruedInterest } from "./savings.ts";
+import type { ContributionPlan } from "./planning.ts";
+
+// Existing contracts keep their original terms. New contributions roll on month ends.
+export function projectContributions(
+  today: string,
+  deadline: string,
+  items: SavingsItem[],
+  cash: number,
+  plan: ContributionPlan,
+) {
+  const { monthly, annual, firstMonth } = plan;
+  const monthEnd = (date: string, offset: number) =>
+    addDays(addMonthsClamped(date.slice(0, 7) + "-01", offset + 1), -1);
+  const roll = (amount: number, start: string, endOfMonth: boolean) => {
+    let date = start;
+    while (date < deadline) {
+      const next = endOfMonth ? monthEnd(date, 5) : addMonthsClamped(date, 5);
+      const end = next > deadline ? deadline : next;
+      const gross = Math.floor(
+        amount * (annual / 100) * (signedDaysBetween(date, end) / 365),
+      );
+      amount += gross * (1 - INTEREST_DEDUCTION_RATE);
+      date = end;
+    }
+    return amount;
+  };
+  let value = cash;
+  let principal = cash;
+  for (const item of items) {
+    principal += calculateAccruedInterest(item, today).totalAmount;
+    if (item.termType === "open-ended" || item.maturityDate >= deadline)
+      value += calculateAccruedInterest(item, deadline).totalAmount;
+    else
+      value += roll(
+        item.totalAmount,
+        item.maturityDate < today ? today : item.maturityDate,
+        false,
+      );
+  }
+  let count = 0;
+  const start = firstMonth > today.slice(0, 7) ? firstMonth : today.slice(0, 7);
+  for (
+    let date = monthEnd(start, 0);
+    date <= deadline;
+    date = monthEnd(date, 1)
+  ) {
+    value += roll(monthly, date, true);
+    count++;
+  }
+  return { value, count, interest: value - principal - count * monthly };
 }

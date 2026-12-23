@@ -1,5 +1,7 @@
 "use client";
 
+import ContributionEditor from "./contribution-editor";
+import type { SavingsItem } from "@/lib/savings";
 import {Plan} from "./outlook";
 import { FormEvent, useMemo, useState } from "react";
 import { formatAmountInput, formatCurrency, formatDate, parseAmount } from "@/lib/savings";
@@ -17,6 +19,7 @@ import {
 import styles from "./financial-goals.module.css";
 
 type FinancialGoalsProps = {
+  deposits:SavingsItem[];
   exchangeSettings: ExchangeRateSettings;
   goals: FinancialGoal[];
   onChange: (goals: FinancialGoal[]) => boolean;
@@ -40,6 +43,7 @@ function createId() {
 }
 
 export default function FinancialGoals({
+  deposits,
   exchangeSettings,
   goals,
   onChange,
@@ -137,6 +141,7 @@ export default function FinancialGoals({
     if (!name.trim() || !parsedTarget) return;
     const existing = goals.find((goal) => goal.id === editingId);
     const nextGoal: FinancialGoal = {
+      ...(existing?.contributionPlan ? {contributionPlan:existing.contributionPlan}:{}),
       id: existing?.id ?? createId(),
       name: name.trim().slice(0, 120),
       type,
@@ -229,7 +234,13 @@ export default function FinancialGoals({
                   <span>{goal.deadline ? `Hạn ${new Intl.DateTimeFormat("vi-VN").format(new Date(`${goal.deadline}T00:00:00`))}` : "Không đặt thời hạn"}</span>
                 </footer>
                 {goal.autoOwner&&<small>Tự động · {goal.autoOwner}</small>}
-                <Plan capital={progress.currentAmount} target={goal.targetAmount} deadline={goal.deadline}/>
+                {!goal.contributionPlan&&<Plan capital={progress.currentAmount} target={goal.targetAmount} deadline={goal.deadline}/>}
+                {goal.deadline && <ContributionEditor
+                  key={JSON.stringify([goal.id,goal.contributionPlan])}
+                  goal={goal}
+                  deposits={deposits.filter(i=>i.status!=="settled" && (goal.autoOwner?i.owner===goal.autoOwner:goal.linkedSavingsIds.includes(i.id)))}
+                  save={contributionPlan=>onChange(goals.map(g=>g.id===goal.id?{...g,contributionPlan}:g))}
+                />}
               </article>
             );
           })}

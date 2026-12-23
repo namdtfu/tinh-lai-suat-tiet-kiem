@@ -22,7 +22,10 @@ export type FinancialGoalType =
   | "education"
   | "custom";
 
+export type ContributionPlan = {monthly:number; annual:number; firstMonth:string};
+
 export type FinancialGoal = {
+  contributionPlan?: ContributionPlan;
   id: string;
   name: string;
   type: FinancialGoalType;
@@ -139,7 +142,14 @@ export function normalizeFinancialGoals(value: unknown): FinancialGoal[] {
       typeof candidate.deadline === "string" && candidate.deadline.length === 10
         ? candidate.deadline
         : undefined;
+    const plan = candidate.contributionPlan;
+    const validPlan = isRecord(plan) && typeof plan.monthly==="number" &&
+      Number.isSafeInteger(plan.monthly) && plan.monthly>0 &&
+      typeof plan.annual==="number" && plan.annual>=0 && plan.annual<=100 &&
+      typeof plan.firstMonth==="string" && /^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(plan.firstMonth)
+      ? {monthly:plan.monthly,annual:plan.annual,firstMonth:plan.firstMonth} : undefined;
     return [{
+      ...(validPlan?{contributionPlan:validPlan}:{}),
       id,
       name,
       type: GOAL_TYPES.has(candidate.type as FinancialGoalType)

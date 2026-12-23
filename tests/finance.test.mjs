@@ -983,3 +983,17 @@ test("projections respect month ends, zero rates and maturity",async()=>{
  assert.match(reminders(items,3),/TRIGGER:-P3D/)
  assert.doesNotMatch(reminders(items,3),/Secret/)
 })
+
+test("saved contribution plans roll month-end deposits and preserve the active contract",async()=>{
+ const {projectContributions}=await import("../lib/outlook.ts")
+ const {normalizeFinancialGoals}=await import("../lib/planning.ts")
+ const contributionPlan={monthly:100000,annual:8,firstMonth:"2028-01"}
+ const [goal]=normalizeFinancialGoals([{id:"abc",name:"Example",targetAmount:1000000,contributionPlan}])
+ assert.deepEqual(goal.contributionPlan,contributionPlan)
+ const item={amount:100000,interestRate:10,startDate:"2027-01-01",maturityDate:"2028-01-01",totalAmount:109500}
+ const result=projectContributions("2027-12-24","2028-06-30",[item],0,contributionPlan)
+ assert.equal(result.count,6)
+ const roll=(p,d)=>p+Math.floor(p*.08*d/365)*.95
+ assert.equal(Math.round(result.value),Math.round(roll(roll(109500,152),29)+[151,122,91,61,30,0].reduce((s,d)=>s+roll(100000,d),0)))
+ assert.equal(projectContributions("2028-03-01","2028-03-30",[],0,contributionPlan).count,0)
+})
