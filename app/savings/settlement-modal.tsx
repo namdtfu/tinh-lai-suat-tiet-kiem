@@ -5,7 +5,6 @@ import {
   type FormEvent,
   type SetStateAction,
 } from "react";
-import type { FinanceAccount } from "@/lib/finance";
 import {
   calculateAccruedInterest,
   formatAmountInput,
@@ -22,14 +21,12 @@ export type SettlementDraft = {
 };
 
 export default function SettlementModal({
-  accounts,
   draft,
   item,
   onClose,
   onDraftChange,
   onSubmit,
 }: {
-  accounts: FinanceAccount[];
   draft: SettlementDraft;
   item?: SavingsItem;
   onClose: () => void;
@@ -132,26 +129,6 @@ export default function SettlementModal({
                 }));
               }}
             />
-          </label>
-          <label className="settlement-account-field">
-            Tài khoản nhận tiền
-            <select
-              required
-              value={draft.accountId}
-              onChange={(event) =>
-                onDraftChange((current) => ({
-                  ...current,
-                  accountId: event.target.value,
-                }))
-              }
-            >
-              <option value="">Chọn tài khoản nhận tiền</option>
-              {accounts.map((account) => (
-                <option key={account.id} value={account.id}>
-                  {account.name}
-                </option>
-              ))}
-            </select>
           </label>
         </div>
         <div className="settlement-actual-summary">

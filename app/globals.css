@@ -2515,8 +2515,7 @@ footer {
 .settlement-heading,
 .settlement-actions,
 .settlement-actual-summary,
-.item-status-line,
-.account-link-note {
+.item-status-line {
   display: flex;
   align-items: center;
 }
@@ -2600,8 +2599,7 @@ footer {
 .reminder-list strong,
 .reminder-list small { display: block; }
 .reminder-list small { margin-top: 2px; color: var(--muted); font-size: 0.72rem; }
-.reminder-list button,
-.account-link-note button {
+.reminder-list button {
   padding: 7px 10px;
   color: var(--violet);
   background: var(--violet-pale);
@@ -2631,20 +2629,6 @@ footer {
   border-radius: 11px;
   font-size: 0.8rem;
 }
-
-.account-link-note {
-  gap: 10px;
-  margin-top: 12px;
-  padding: 11px 13px;
-  color: #665c70;
-  background: #f8f5fc;
-  border: 1px solid #e7dff0;
-  border-radius: 11px;
-  font-size: 0.76rem;
-}
-
-.account-link-note > span { color: var(--violet); font-weight: 900; }
-.account-link-note p { flex: 1; }
 
 .btn-settle {
   padding: 8px 11px;
@@ -2753,7 +2737,6 @@ footer {
 .settlement-grid label { display: grid; gap: 7px; color: #665d6e; font-size: 0.75rem; font-weight: 800; }
 .settlement-grid input,
 .settlement-grid select { width: 100%; min-height: 43px; padding: 9px 11px; border: 1px solid #ddd6e4; border-radius: 9px; background: #fff; }
-.settlement-account-field { grid-column: 1 / -1; }
 .settlement-actual-summary { justify-content: space-between; gap: 12px; margin-top: 14px; padding: 12px 14px; color: #5f5668; background: #f7f4fa; border-radius: 10px; font-size: 0.78rem; }
 .settlement-actual-summary strong { color: #177554; }
 .settlement-actions { justify-content: flex-end; gap: 10px; margin-top: 20px; }
@@ -3137,22 +3120,9 @@ footer {
     justify-self: start;
   }
 
-  .account-link-note {
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
-
-  .account-link-note button {
-    margin-left: 30px;
-  }
-
   .settled-result-strip,
   .settlement-grid {
     grid-template-columns: 1fr;
-  }
-
-  .settlement-account-field {
-    grid-column: auto;
   }
 
   .form-grid,

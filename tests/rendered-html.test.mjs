@@ -98,11 +98,11 @@ test("calculates the matured remainder that returns to a linked account", () => 
   );
 });
 
-test("routes withdrawn and non-reinvested money into Finance accounts", async () => {
+test("supports deposits, reinvestment and settlement without account selectors", async () => {
   const page = (
     await Promise.all([
       readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
-      readFile(new URL("../app/savings/savings-overview.tsx", import.meta.url), "utf8"),
+      readFile(new URL("../app/savings/deposit-form.tsx", import.meta.url), "utf8"),
       readFile(new URL("../app/savings/settlement-modal.tsx", import.meta.url), "utf8"),
     ])
   ).join("\n");
@@ -110,8 +110,8 @@ test("routes withdrawn and non-reinvested money into Finance accounts", async ()
   assert.doesNotMatch(page, /Ví tiền chưa tái đầu tư/);
   assert.doesNotMatch(page, /Rút khỏi ví/);
   assert.doesNotMatch(page, /type: "reinvestment-remainder"/);
-  assert.match(page, /Chọn tài khoản VND nhận phần tiền không tái đầu tư/);
-  assert.match(page, /Chọn tài khoản nhận tiền/);
+  assert.doesNotMatch(page, /Chọn tài khoản|Tài khoản trừ tiền gửi|Tài khoản nhận tiền/);
+  assert.doesNotMatch(page, /account-link-note|settlement-account-field|id="(?:funding|settlement)AccountId"/);
   assert.match(page, /type: "savings-settlement"/);
   assert.match(page, /customInterestRate: String\(rate\)/);
 });
@@ -354,7 +354,7 @@ test("includes a separate income and expense management workspace", async () => 
   assert.match(finance, /function saveFinanceAccount/);
   assert.match(finance, /function deleteFinanceAccount/);
   assert.match(finance, /function normalizeFinanceState/);
-  assert.match(page, /account\.currency === "VND" && !account\.archived/);
+  assert.match(page, /candidate\.currency === "VND"\s*&&\s*!candidate\.archived/);
 });
 
 test("includes linked savings lifecycle, settlement, and action reminders", async () => {

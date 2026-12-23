@@ -345,7 +345,7 @@ export default function SavingsList({
                                   <strong>
                                     +{formatCurrency(Math.max(0, (item.actualSettlementAmount ?? item.totalAmount) - item.amount))}
                                   </strong>
-                                  <small>{settlementAccount?.name ?? "Không liên kết tài khoản nhận"}</small>
+                                  {settlementAccount && <small>{settlementAccount.name}</small>}
                                 </div>
                               </div>
                             ) : (
@@ -457,19 +457,14 @@ export default function SavingsList({
                                   )}
                                 </strong>
                               </div>
-                              <div className="detail-item">
+                              {fundingAccount && <div className="detail-item">
                                 <span>Tài khoản nguồn</span>
-                                <strong>{fundingAccount?.name ?? "Không liên kết"}</strong>
-                              </div>
-                              <div className="detail-item">
+                                <strong>{fundingAccount.name}</strong>
+                              </div>}
+                              {settlementAccount && <div className="detail-item">
                                 <span>Tài khoản nhận</span>
-                                <strong>
-                                  {settlementAccount?.name ??
-                                    (isOpenEnded
-                                      ? "Chọn khi rút"
-                                      : "Chọn khi tất toán")}
-                                </strong>
-                              </div>
+                                <strong>{settlementAccount.name}</strong>
+                              </div>}
                               <div className="detail-item">
                                 <span>
                                   {isOpenEnded ? "Cách rút" : "Chỉ thị đáo hạn"}

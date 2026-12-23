@@ -831,14 +831,6 @@ export default function Home() {
     () => savings.filter((item) => item.status !== "settled"),
     [savings],
   );
-  const vndAccounts = useMemo(
-    () =>
-      finance.accounts.filter(
-        (account) => account.currency === "VND" && !account.archived,
-      ),
-    [finance.accounts],
-  );
-
   const today = getTodayIso();
   const summary = useMemo(() => {
     const principal = activeSavings.reduce((sum, item) => sum + item.amount, 0);
@@ -1039,42 +1031,6 @@ export default function Home() {
         : 0;
     const cashRemainder = Math.max(0, maturedAmount - amount);
     const additionalContribution = Math.max(0, amount - maturedAmount);
-    const hasFundingAccount = vndAccounts.some(
-      (account) => account.id === form.fundingAccountId,
-    );
-    const hasSettlementAccount = vndAccounts.some(
-      (account) => account.id === form.settlementAccountId,
-    );
-    if (
-      (mode === "add" || mode === "edit") &&
-      form.fundingAccountId &&
-      !hasFundingAccount
-    ) {
-      setMessage(
-        "Tài khoản nguồn đã được lưu trữ hoặc không còn tồn tại. Hãy chọn một tài khoản VND đang hoạt động.",
-      );
-      return;
-    }
-    if (
-      mode === "reinvest" &&
-      additionalContribution > 0 &&
-      !hasFundingAccount
-    ) {
-      setMessage(
-        "Chọn tài khoản VND để trừ phần vốn góp thêm khi tái đầu tư.",
-      );
-      return;
-    }
-    if (
-      mode === "reinvest" &&
-      cashRemainder > 0 &&
-      !hasSettlementAccount
-    ) {
-      setMessage(
-        "Chọn tài khoản VND nhận phần tiền không tái đầu tư.",
-      );
-      return;
-    }
     const completedCycle =
       mode === "reinvest" && sourceItem
         ? toSavingsCycle(sourceItem, {
@@ -1119,7 +1075,7 @@ export default function Home() {
             candidate.currency === "VND" &&
             !candidate.archived,
         );
-        if (!account) return { ...current, transactions };
+        if (!account) return current;
         const historicalEntry =
           mode === "edit" && previousHistory.length > 0
             ? existing
@@ -1193,7 +1149,7 @@ export default function Home() {
         });
         if (cashRemainder > 0) {
           setMessage(
-            `Đã tái đầu tư ${formatCurrency(amount)} và chuyển ${formatCurrency(cashRemainder)} vào tài khoản nhận.`,
+            `Đã tái đầu tư ${formatCurrency(amount)}. Số tiền còn lại là ${formatCurrency(cashRemainder)}.`,
           );
         } else if (additionalContribution > 0) {
           setMessage(
@@ -1238,16 +1194,6 @@ export default function Home() {
     const item = savings.find((candidate) => candidate.id === settlingId);
     const actualAmount = parseAmount(settlementDraft.amount);
     if (!item || !actualAmount || !settlementDraft.date) return;
-    const settlementAccount = vndAccounts.find(
-      (account) => account.id === settlementDraft.accountId,
-    );
-    if (!settlementAccount) {
-      setMessage(
-        "Chọn tài khoản VND nhận tiền trước khi xác nhận rút hoặc tất toán.",
-      );
-      return;
-    }
-
     setSavings((items) =>
       items.map((candidate) =>
         candidate.id === item.id
@@ -1276,7 +1222,7 @@ export default function Home() {
           candidate.currency === "VND" &&
           !candidate.archived,
       );
-      if (!account) return { ...current, transactions };
+      if (!account) return current;
       return {
         ...current,
         transactions: [
@@ -2054,7 +2000,6 @@ export default function Home() {
 
   const depositFormView = (
     <DepositForm
-      accounts={vndAccounts}
       form={form}
       message={message}
       mode={mode}
@@ -2221,7 +2166,6 @@ export default function Home() {
         />
         {settlingId !== null && (
           <SettlementModal
-            accounts={vndAccounts}
             draft={settlementDraft}
             item={savings.find((candidate) => candidate.id === settlingId)}
             onClose={closeSettlement}

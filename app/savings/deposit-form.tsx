@@ -5,7 +5,6 @@ import {
   type FormEvent,
   type SetStateAction,
 } from "react";
-import type { FinanceAccount } from "@/lib/finance";
 import {
   formatAmountInput,
   formatRate,
@@ -16,7 +15,6 @@ import {
 export type SavingsFormMode = "add" | "edit" | "reinvest";
 
 export default function DepositForm({
-  accounts,
   form,
   message,
   mode,
@@ -31,7 +29,6 @@ export default function DepositForm({
   onUpdateForm,
   sortedRates,
 }: {
-  accounts: FinanceAccount[];
   form: SavingsForm;
   message: string;
   mode: SavingsFormMode;
@@ -275,57 +272,6 @@ export default function DepositForm({
                   }
                 />
               </div>
-
-              <div className="form-group">
-                <label htmlFor="fundingAccountId">
-                  {mode === "reinvest" ? "Tài khoản góp thêm" : "Tài khoản trừ tiền gửi"}
-                </label>
-                <select
-                  id="fundingAccountId"
-                  value={form.fundingAccountId}
-                  onChange={(event) =>
-                    onUpdateForm("fundingAccountId", event.target.value)
-                  }
-                >
-                  <option value="">Không liên kết tài khoản</option>
-                  {accounts.map((account) => (
-                    <option key={account.id} value={account.id}>
-                      {account.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="form-group form-group-wide">
-                <label htmlFor="settlementAccountId">
-                  {form.termType === "open-ended"
-                    ? "Tài khoản nhận tiền khi rút"
-                    : "Tài khoản nhận tiền đáo hạn"}
-                </label>
-                <select
-                  id="settlementAccountId"
-                  value={form.settlementAccountId}
-                  onChange={(event) =>
-                    onUpdateForm("settlementAccountId", event.target.value)
-                  }
-                >
-                  <option value="">Chọn khi tất toán</option>
-                  {accounts.map((account) => (
-                    <option key={account.id} value={account.id}>
-                      {account.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="account-link-note">
-              <span aria-hidden="true">↔</span>
-              <p>
-                {accounts.length
-                  ? "Khi liên kết, tiền gửi và tiền tất toán sẽ tự cập nhật số dư tài khoản nhưng không bị tính thành thu hoặc chi."
-                  : "Chưa có tài khoản VND. Bạn vẫn có thể lưu khoản gửi mà không liên kết tài khoản."}
-              </p>
             </div>
 
             <div className="rate-manager">
