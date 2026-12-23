@@ -437,12 +437,6 @@ button {
   border-radius: 50%;
 }
 
-.hero.finance-hero {
-  background:
-    linear-gradient(115deg, rgba(45, 34, 79, 0.98), rgba(73, 54, 123, 0.94)),
-    #35284f;
-}
-
 .workspace-switcher {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2577,7 +2571,6 @@ footer {
 
 .reminder-summary .urgent { color: #bd3f51; border-color: #f1c7ce; }
 .reminder-summary .soon { color: #b77a17; border-color: #efdcae; }
-.reminder-summary .budget { color: #5c3eb3; border-color: #d8cff0; }
 
 .reminder-list {
   display: grid;
@@ -2619,7 +2612,6 @@ footer {
 }
 .reminder-icon.urgent { color: #b73346; background: #fff0f2; }
 .reminder-icon.soon { color: #9a6814; background: #fff7df; }
-.reminder-icon.budget { color: #5d3bb5; background: #f1edfb; }
 
 .reminder-empty {
   margin-top: 12px;

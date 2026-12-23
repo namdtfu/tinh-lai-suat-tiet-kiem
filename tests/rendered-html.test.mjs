@@ -30,7 +30,7 @@ test("server-renders the correct application entry screen", async () => {
 
   const html = await response.text();
   assert.match(html, /<html lang="vi">/i);
-  assert.match(html, /<title>MoneyMind – Tài sản, Tiết kiệm và Mục tiêu<\/title>/i);
+  assert.match(html, /<title>MoneyMind – Tiết kiệm và Mục tiêu<\/title>/i);
   const cloudEntryRendered = /Đang mở sổ tiết kiệm của bạn/i.test(html);
 
   if (cloudEntryRendered) {
@@ -42,7 +42,7 @@ test("server-renders the correct application entry screen", async () => {
     assert.match(html, /Lãi ròng kỳ hiện tại đến hôm nay/i);
     assert.match(html, /Lãi phát sinh hôm nay/i);
     assert.match(html, /Tổng lãi dự kiến/i);
-    assert.match(html, /Tổng tài sản dự kiến/i);
+    assert.match(html, /Tổng tiết kiệm dự kiến/i);
     assert.doesNotMatch(html, /Ví tiền chưa tái đầu tư/i);
     assert.match(html, /Tiền sẽ về khi nào/i);
     assert.match(html, /Danh sách/i);
@@ -112,7 +112,7 @@ test("supports deposits, reinvestment and settlement without account selectors",
   assert.doesNotMatch(page, /type: "reinvestment-remainder"/);
   assert.doesNotMatch(page, /Chọn tài khoản|Tài khoản trừ tiền gửi|Tài khoản nhận tiền/);
   assert.doesNotMatch(page, /account-link-note|settlement-account-field|id="(?:funding|settlement)AccountId"/);
-  assert.match(page, /type: "savings-settlement"/);
+  assert.doesNotMatch(page, /createSavingsFinanceTransaction/);
   assert.match(page, /customInterestRate: String\(rate\)/);
 });
 
@@ -259,75 +259,16 @@ test("includes a versioned local backup and restore flow", async () => {
   assert.match(page, /Toàn bộ dữ liệu hiện có trên thiết bị này sẽ bị thay thế/);
 });
 
-test("includes a separate income and expense management workspace", async () => {
-  const [page, appState, managerSource, finance, accountDialog, budgetDialog, transactionDialog, categoryDialog] = await Promise.all([
-    readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../lib/app-state.ts", import.meta.url), "utf8"),
-    readFile(new URL("../app/finance-manager.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../lib/finance.ts", import.meta.url), "utf8"),
-    readFile(new URL("../app/finance/account-dialog.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/finance/budget-dialog.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/finance/transaction-dialog.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/finance/category-manager-dialog.tsx", import.meta.url), "utf8"),
-  ]);
-  const manager = [managerSource, accountDialog, budgetDialog, transactionDialog, categoryDialog].join("\n");
-
-  assert.match(appState, /type AppWorkspace = "savings" \| "goals"/);
-  assert.doesNotMatch(page, /<FinanceManager|openWorkspace\("finance"\)/);
-  assert.match(page, /<FinancialGoals/);
-  assert.match(manager, /Tổng quan/);
-  assert.match(manager, /Giao dịch/);
-  assert.match(manager, /Ngân sách/);
-  assert.match(manager, /TỔNG TÀI SẢN HỢP NHẤT/);
-  assert.match(manager, /Còn được chi mỗi ngày/);
-  assert.match(manager, /Sửa ngân sách/);
-  assert.match(manager, /Xóa ngân sách/);
-  assert.match(manager, /Lưu thay đổi/);
-  assert.match(manager, /Tài khoản/);
-  assert.match(manager, /Sửa tài khoản/);
-  assert.match(manager, /Xóa tài khoản/);
-  assert.match(manager, /Thêm giao dịch/);
-  assert.match(manager, /Khoản thu/);
-  assert.match(manager, /Khoản chi/);
-  assert.match(manager, /Chuyển khoản/);
-  assert.match(manager, /Gửi tiết kiệm/);
-  assert.match(manager, /Tất toán tiết kiệm/);
-  assert.match(manager, /Đầu tư Phát lộc/);
-  assert.match(manager, /Thu hoạch Phát lộc/);
-  assert.match(manager, /Phát lộc đang ươm/);
-  assert.match(manager, /Số tiền thực nhận/);
-  assert.match(manager, /Tỷ giá thực tế/);
-  assert.match(manager, /inputMode="decimal"/);
-  assert.match(manager, /parseExchangeRateInput/);
-  assert.match(manager, /Tính số dư vào tổng tài sản/);
-  assert.match(manager, /Không tính vào tổng/);
-  assert.match(manager, /TÍNH VÀO TỔNG TÀI SẢN/);
-  assert.match(manager, /KHÔNG TÍNH VÀO TỔNG/);
-  assert.match(manager, /includedActiveAccountBalances/);
-  assert.match(manager, /excludedActiveAccountBalances/);
-  assert.match(manager, /Lưu trữ ví/);
-  assert.match(manager, /Khôi phục ví/);
-  assert.match(manager, /Ví đang được đóng băng/);
-  assert.match(manager, /activeAccounts/);
-  assert.match(manager, /ĐƠN VỊ NHẬP/);
-  assert.match(manager, /useState<FinanceCurrency>\("KRW"\)/);
-  assert.match(manager, /formatFinanceAmountInput\(event\.target\.value\)/);
-  assert.match(manager, /Quản lý nhóm/);
-  assert.match(manager, /Thêm nhóm con/);
-  assert.match(manager, /function editTransaction/);
-  assert.match(manager, /onChange\(\(current\) =>/);
-  assert.match(manager, /getFinanceTransactionsForMonth/);
-  assert.match(manager, /visibleBudgets/);
-  assert.match(manager, /Tài khoản nguồn không còn hợp lệ/);
-  assert.match(manager, /hoàn lại toàn bộ tác động của giao dịch cũ/);
-  assert.match(manager, /Lưu thay đổi/);
-  assert.match(manager, /BÁO CÁO THÁNG/);
-  assert.match(manager, /Xem báo cáo chi tiết/);
-  assert.match(manager, /Chi tiết/);
-  assert.match(manager, /formatMonth\(selectedMonth\)/);
-  assert.match(manager, /Dòng tiền lũy kế theo ngày/);
-  assert.match(manager, /Báo cáo theo nhóm/);
-  assert.match(manager, /Trung bình chi 3 tháng trước/);
+test("keeps old financial data readable without exposing retired workspaces", async () => {
+  const [page, goals, list, backup, finance] = await Promise.all(
+    ["app/page.tsx", "app/financial-goals.tsx", "app/savings/savings-list.tsx",
+      "app/savings/backup-panel.tsx", "lib/finance.ts"].map((path) =>
+        readFile(new URL("../" + path, import.meta.url), "utf8")),
+  );
+  assert.doesNotMatch([page, goals, list, backup].join("\n"),
+    /Thu chi|Phát lộc|ngân sách|Tỷ giá|KRW|Tài khoản nguồn|Tài khoản nhận|giao dịch|FinanceManager/i);
+  assert.doesNotMatch(goals, /finance\.accounts|toggleAccount|progress\.accountValue/);
+  assert.match(goals, /toggleSavings/);
   assert.match(finance, /function calculateAccountBalance/);
   assert.match(finance, /archived\?: boolean/);
   assert.match(finance, /includeInNetWorth\?: boolean/);
@@ -354,10 +295,9 @@ test("includes a separate income and expense management workspace", async () => 
   assert.match(finance, /function saveFinanceAccount/);
   assert.match(finance, /function deleteFinanceAccount/);
   assert.match(finance, /function normalizeFinanceState/);
-  assert.match(page, /candidate\.currency === "VND"\s*&&\s*!candidate\.archived/);
 });
 
-test("includes linked savings lifecycle, settlement, and action reminders", async () => {
+test("includes savings lifecycle, settlement, and action reminders", async () => {
   const page = (
     await Promise.all([
       readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
@@ -378,8 +318,8 @@ test("includes linked savings lifecycle, settlement, and action reminders", asyn
   assert.match(page, /GHI NHẬN THỰC TẾ/);
   assert.match(page, /Việc cần chú ý hôm nay/);
   assert.doesNotMatch(page, /Ngân sách ≥ 80%/);
-  assert.match(page, /transaction\.linkedSavingsId !== id/);
-  assert.match(page, /reconcileSavingsFundingTransactions/);
+  assert.doesNotMatch(page, /transaction\.linkedSavingsId !== id/);
+  assert.doesNotMatch(page, /reconcileSavingsFundingTransactions/);
   assert.match(page, /buildDailySavingsTrend\(savings, rangeStartDate, today\)/);
   assert.match(page, /Tăng trưởng tiền tiết kiệm/);
   assert.match(page, /className="savings-trend-svg"/);
@@ -412,7 +352,7 @@ test("opens savings directly and preserves legacy backup data", async () => {
   assert.doesNotMatch(page, /ProductSwitcher|ProsperityDashboard|Phát lộc|activeSavingsProduct/);
   assert.match(page, /savings-command-bar/);
   assert.match(page, /prosperity: prosperityItems/);
-  assert.match(page, /setProsperityItems\(repairedCore.prosperity\)/);
+  assert.match(page, /setProsperityItems\(core.prosperity\)/);
 });
 
 test("includes invite-only realtime cloud accounts with per-user database isolation", async () => {

@@ -931,14 +931,7 @@ test("monthly budget rolls unused money forward and forecasts month end", () => 
   assert.equal(snapshot.forecastExpense, 387.5);
 });
 
-test("financial goals combine linked accounts, savings and manual progress", () => {
-  const finance = {
-    accounts: [krwCash],
-    categories: [],
-    transactions: [],
-    budgets: [],
-    budgetPlans: [],
-  };
+test("savings goals ignore legacy account links and count only selected savings and manual savings", () => {
   const goal = {
     id: "emergency",
     name: "Quỹ khẩn cấp",
@@ -952,14 +945,20 @@ test("financial goals combine linked accounts, savings and manual progress", () 
   };
   const progress = calculateFinancialGoalProgress(
     goal,
-    finance,
     [{ id: 101, name: "Tiết kiệm", currentValueVnd: 200_000 }],
     { baseCurrency: "VND", krwToVndRate: 20, source: "actual", updatedAt: "" },
   );
 
-  assert.equal(progress.accountValue, 200_000);
   assert.equal(progress.savingsValue, 200_000);
-  assert.equal(progress.currentAmount, 450_000);
-  assert.equal(progress.percentage, 90);
-  assert.equal(progress.remaining, 50_000);
+  assert.equal(progress.currentAmount, 250_000);
+  assert.equal(progress.percentage, 50);
+  assert.equal(progress.remaining, 250_000);
+  const legacy = { ...goal, currency: "KRW", targetAmount: 25_000, manualAmount: 2_500 };
+  const converted = calculateFinancialGoalProgress(legacy, [
+    { id: 101, currentValueVnd: 200_000 },
+    { id: 999, currentValueVnd: 900_000 },
+  ], { krwToVndRate: 20 });
+  assert.deepEqual(converted, progress);
+  assert.equal(legacy.targetAmount, 25_000);
+  assert.equal(calculateFinancialGoalProgress(goal, [], {}).currentAmount, 50_000);
 });

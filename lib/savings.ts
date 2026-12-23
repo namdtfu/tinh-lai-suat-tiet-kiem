@@ -44,8 +44,6 @@ export type SavingsForm = {
   termType: SavingsTermType;
   startDate: string;
   bankName: string;
-  fundingAccountId: string;
-  settlementAccountId: string;
   maturityInstruction: MaturityInstruction;
 };
 
@@ -87,8 +85,6 @@ export function createEmptySavingsForm(startDate = ""): SavingsForm {
     termType: "fixed",
     startDate,
     bankName: "",
-    fundingAccountId: "",
-    settlementAccountId: "",
     maturityInstruction: "decide-later",
   };
 }

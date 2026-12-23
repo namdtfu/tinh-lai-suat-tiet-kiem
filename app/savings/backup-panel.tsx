@@ -1,5 +1,6 @@
 "use client";
 
+import { displayBackupLabel } from "@/lib/app-state";
 import { type ChangeEvent, useRef } from "react";
 
 type BackupStatus = {
@@ -20,11 +21,8 @@ type SafetySnapshotView = {
 };
 
 export type FullBackupSummary = {
-  accounts: number;
-  budgets: number;
   financialGoals: number;
   savings: number;
-  transactions: number;
   versions: number;
 };
 
@@ -93,14 +91,10 @@ export default function BackupPanel<TVersion extends VersionView>({
             <div className="backup-copy">
               <h3>Một tệp chứa toàn bộ dữ liệu</h3>
               <p>
-                Bao gồm Tích lũy, lịch sử tái đầu tư, tài khoản, giao
-                dịch, ngân sách, tỷ giá, mục tiêu và lịch sử phiên bản.
+                Bao gồm các khoản gửi, lịch sử tái đầu tư, mục tiêu và lịch sử phiên bản.
               </p>
               <div className="backup-summary" aria-label="Nội dung bản sao lưu">
                 <span>{backupSummary.savings} Tích lũy</span>
-                <span>{backupSummary.accounts} tài khoản</span>
-                <span>{backupSummary.transactions} giao dịch</span>
-                <span>{backupSummary.budgets} ngân sách</span>
                 <span>{backupSummary.financialGoals} mục tiêu</span>
                 <span>{backupSummary.versions} mốc lịch sử</span>
               </div>
@@ -165,7 +159,7 @@ export default function BackupPanel<TVersion extends VersionView>({
                   <div key={snapshot.id}>
                     <span aria-hidden="true">●</span>
                     <div>
-                      <strong>{snapshot.label}</strong>
+                      <strong>{displayBackupLabel(snapshot.label)}</strong>
                       <small>
                         {new Intl.DateTimeFormat("vi-VN", {
                           dateStyle: "short",
@@ -205,7 +199,7 @@ export default function BackupPanel<TVersion extends VersionView>({
               {[...versionHistory].reverse().slice(0, 6).map((version, index) => (
                 <div key={version.id}>
                   <span aria-hidden="true">{index === 0 ? "●" : "○"}</span>
-                  <div><strong>{index === 0 ? "Hiện tại" : version.label}</strong><small>{new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" }).format(new Date(version.createdAt))}</small></div>
+                  <div><strong>{index === 0 ? "Hiện tại" : displayBackupLabel(version.label)}</strong><small>{new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeStyle: "short" }).format(new Date(version.createdAt))}</small></div>
                   <button type="button" disabled={index === 0} onClick={() => onRestoreVersion(version)}>{index === 0 ? "Đang dùng" : "Khôi phục"}</button>
                 </div>
               ))}

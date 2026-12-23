@@ -8,8 +8,6 @@ import {
   type FinanceState,
   hasMeaningfulFinanceData,
   normalizeFinanceState,
-  reconcileProsperityFundingTransactions,
-  reconcileSavingsFundingTransactions,
 } from "./finance.ts";
 import {
   DEFAULT_EXCHANGE_SETTINGS,
@@ -341,6 +339,10 @@ function normalizeAppStateCore(value: unknown): AppStateCore | null {
   };
 }
 
+export function displayBackupLabel(label: string) {
+  return /thu chi|phát lộc/i.test(label) ? "Bản lưu trước đây" : label;
+}
+
 export function hasMeaningfulAppState(core: AppStateCore) {
   const hasCustomInterestRates =
     JSON.stringify([...core.interestRates].sort((left, right) => left - right)) !==
@@ -479,17 +481,12 @@ export function parseBackupPayload(value: unknown): BackupPayload | null {
     financialGoals: rawFinancialGoals,
   });
   if (!core) return null;
-  const repairedFinance = reconcileProsperityFundingTransactions(
-    reconcileSavingsFundingTransactions(core.finance, core.savings),
-    core.prosperity,
-  );
 
   return {
     app: BACKUP_APP_ID,
     version: BACKUP_FORMAT_VERSION,
     exportedAt: value.exportedAt,
     ...core,
-    finance: repairedFinance,
     versionHistory: normalizeVersionHistory(rawVersionHistory),
   };
 }

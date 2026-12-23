@@ -40,7 +40,7 @@ export default function InterestGoalPlanner({
         <section className="goal-section" aria-labelledby="goal-title">
           <div className="section-heading">
             <div>
-              <span className="section-kicker">MỤC TIÊU THU NHẬP</span>
+              <span className="section-kicker">MỤC TIÊU LÃI TIẾT KIỆM</span>
               <h2 id="goal-title">Khi nào lãi đạt kỳ vọng mỗi tháng?</h2>
             </div>
             <span className="step-badge">04</span>

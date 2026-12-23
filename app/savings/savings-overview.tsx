@@ -34,7 +34,7 @@ export default function SavingsOverview({
           <div className="section-heading summary-heading">
             <div>
               <span className="section-kicker">TỔNG QUAN</span>
-              <h2 id="summary-title">Tài sản hôm nay và dự kiến</h2>
+              <h2 id="summary-title">Tiết kiệm hôm nay và dự kiến</h2>
             </div>
             <span className="step-badge">02</span>
           </div>
@@ -70,7 +70,7 @@ export default function SavingsOverview({
             <article className="summary-card assets-card">
               <span className="card-icon" aria-hidden="true">◆</span>
               <div>
-                <h3>Tổng tài sản dự kiến</h3>
+                <h3>Tổng tiết kiệm dự kiến</h3>
                 <p>{formatCurrency(summary.assets)}</p>
                 <small>Vốn gửi + lãi ròng dự kiến</small>
                 <small>

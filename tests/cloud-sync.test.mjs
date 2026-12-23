@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   appendSafetySnapshot,
   createBackupPayload,
+  displayBackupLabel,
   createSafetySnapshot,
   hasMeaningfulAppState,
   normalizeSafetySnapshots,
@@ -140,4 +141,18 @@ test("safety snapshots keep meaningful data, deduplicate, and retain seven versi
     normalizeSafetySnapshots([...snapshots.slice(0, 6), {}]).length,
     6,
   );
+});
+
+test("restoring a legacy backup preserves archived deposits without creating transactions", () => {
+  const core = createCore();
+  core.prosperity.push({
+    id: "old", name: "Sổ cũ", amount: 5000000, annualInterestRate: 6,
+    termWeeks: 4, startDate: "2026-07-01", status: "growing",
+    fundingAccountId: core.finance.accounts[0].id,
+  });
+  const restored = parseBackupPayload(createBackupPayload(core, []));
+  assert.equal(restored.prosperity[0].amount, 5000000);
+  assert.deepEqual(restored.finance.transactions, []);
+  assert.equal(displayBackupLabel("Cập nhật thu chi"), "Bản lưu trước đây");
+  assert.equal(displayBackupLabel("Cập nhật mục tiêu"), "Cập nhật mục tiêu");
 });

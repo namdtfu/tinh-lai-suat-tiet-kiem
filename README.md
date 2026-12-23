@@ -1,22 +1,10 @@
 # MoneyMind
 
-Ứng dụng quản lý tài chính cá nhân bằng tiếng Việt, gồm hai không gian độc lập
-trong cùng một tài khoản:
+Ứng dụng theo dõi tiết kiệm cá nhân bằng tiếng Việt.
 
-- **Tiết kiệm:** quản lý khoản gửi, tính lãi dự kiến, theo dõi ngày đáo hạn và
-  lịch sử các kỳ tái đầu tư.
-- **Thu chi:** quản lý tài khoản KRW/VND, khoản thu, khoản chi, chuyển đổi tiền
-  tệ, ngân sách theo tháng, xu hướng dòng tiền theo ngày và báo cáo tháng chi
-  tiết theo nhóm cha–con tùy chỉnh.
-
-Mỗi tài khoản Thu chi có một đơn vị tiền cố định. Khi chuyển giữa KRW và VND,
-giao dịch lưu riêng số tiền gửi và số tiền thực nhận để số dư hai bên luôn đúng;
-ứng dụng không cộng trực tiếp các loại tiền khác nhau. Danh mục giao dịch có thể
-thêm, sửa, ẩn hoặc khôi phục mà không làm mất lịch sử đã ghi.
-
-Giao dịch có thể chỉnh sửa sau khi lưu. Khi cập nhật, ứng dụng thay thế giao
-dịch cũ rồi tính lại số dư từ lịch sử, vì vậy số tiền cũ được hoàn lại đúng tài
-khoản trước khi số tiền, tài khoản hoặc loại giao dịch mới được áp dụng.
+- **Tiết kiệm** quản lý khoản gửi, lãi dự kiến, đáo hạn và tái đầu tư.
+- **Mục tiêu** theo dõi giá trị các khoản gửi đang hoạt động và tiền tiết kiệm nhập thêm bằng VND.
+- **Sao lưu** lưu và khôi phục dữ liệu, bao gồm lịch sử từ các phiên bản trước.
 
 ## Chạy cục bộ
 
@@ -46,7 +34,7 @@ khoản chỉ được đọc và ghi dòng dữ liệu của chính mình nhờ
 
 Khi một tài khoản đăng nhập lần đầu mà thiết bị đang có dữ liệu cục bộ, ứng
 dụng sẽ yêu cầu xác nhận trước khi đưa dữ liệu lên database. Người dùng cũng có
-thể tải bản sao lưu JSON chứa cả dữ liệu tiết kiệm và thu chi trước khi chuyển.
+thể tải bản sao lưu JSON trước khi chuyển.
 
 Sau khi chạy bản `supabase/schema.sql` mới nhất, bảng dữ liệu được thêm vào
 publication `supabase_realtime`. Mọi thiết bị đang mở cùng tài khoản sẽ nhận thay

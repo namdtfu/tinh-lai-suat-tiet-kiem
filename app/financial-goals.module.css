@@ -39,7 +39,7 @@
 
 .summary {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   border: 1px solid #e8e2ed;
   border-radius: 16px;
   background: #fff;
@@ -48,7 +48,6 @@
 .summary article:last-child { border-right: 0; }
 .summary span { color: #786f80; font-size: .78rem; }
 .summary strong { font-size: 1.25rem; }
-.summary article:last-child strong { font-size: .92rem; }
 
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .goalCard { padding: 22px; border: 1px solid #e7e0ec; border-radius: 18px; background: #fff; box-shadow: 0 8px 28px rgba(51, 35, 68, .05); }
@@ -102,9 +101,6 @@
 
 @media (max-width: 840px) {
   .shell { padding: 18px; }
-  .summary { grid-template-columns: repeat(2, 1fr); }
-  .summary article:nth-child(2) { border-right: 0; }
-  .summary article:nth-child(-n + 2) { border-bottom: 1px solid #eee8f1; }
   .grid { grid-template-columns: 1fr; }
 }
 

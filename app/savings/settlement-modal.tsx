@@ -15,7 +15,6 @@ import {
 } from "@/lib/savings";
 
 export type SettlementDraft = {
-  accountId: string;
   amount: string;
   date: string;
 };

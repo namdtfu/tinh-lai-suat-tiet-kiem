@@ -1,14 +1,10 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
-import {
-  FinanceCurrency,
-  FinanceState,
-  formatFinanceAmountInput,
-  parseFinanceAmountInput,
-} from "@/lib/finance";
+import { formatAmountInput, formatCurrency, parseAmount } from "@/lib/savings";
 import {
   calculateFinancialGoalProgress,
+  goalInVnd,
   ExchangeRateSettings,
   FinancialGoal,
   FinancialGoalType,
@@ -18,7 +14,6 @@ import styles from "./financial-goals.module.css";
 
 type FinancialGoalsProps = {
   exchangeSettings: ExchangeRateSettings;
-  finance: FinanceState;
   goals: FinancialGoal[];
   onChange: (goals: FinancialGoal[]) => void;
   savingsSources: GoalSavingsSource[];
@@ -36,30 +31,12 @@ const goalTypeOptions: Array<{
   { icon: "◎", label: "Mục tiêu khác", value: "custom" },
 ];
 
-const moneyFormatters: Record<FinanceCurrency, Intl.NumberFormat> = {
-  KRW: new Intl.NumberFormat("ko-KR", {
-    style: "currency",
-    currency: "KRW",
-    maximumFractionDigits: 0,
-  }),
-  VND: new Intl.NumberFormat("vi-VN", {
-    style: "currency",
-    currency: "VND",
-    maximumFractionDigits: 0,
-  }),
-};
-
-function formatMoney(value: number, currency: FinanceCurrency) {
-  return moneyFormatters[currency].format(Math.round(value));
-}
-
 function createId() {
   return `goal-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 export default function FinancialGoals({
   exchangeSettings,
-  finance,
   goals,
   onChange,
   savingsSources,
@@ -69,42 +46,37 @@ export default function FinancialGoals({
   const [name, setName] = useState("");
   const [type, setType] = useState<FinancialGoalType>("emergency");
   const [targetAmount, setTargetAmount] = useState("");
-  const [currency, setCurrency] = useState<FinanceCurrency>("VND");
   const [deadline, setDeadline] = useState("");
   const [manualAmount, setManualAmount] = useState("");
-  const [linkedAccountIds, setLinkedAccountIds] = useState<string[]>([]);
   const [linkedSavingsIds, setLinkedSavingsIds] = useState<number[]>([]);
 
   const goalProgress = useMemo(
     () =>
       goals.map((goal) => ({
-        goal,
+        goal: goalInVnd(goal, exchangeSettings),
         progress: calculateFinancialGoalProgress(
           goal,
-          finance,
           savingsSources,
           exchangeSettings,
         ),
       })),
-    [exchangeSettings, finance, goals, savingsSources],
+    [exchangeSettings, goals, savingsSources],
   );
   const completedCount = goalProgress.filter(
     ({ progress }) => progress.percentage >= 100,
   ).length;
-  const linkedSourceCount = new Set([
-    ...goals.flatMap((goal) => goal.linkedAccountIds.map((id) => `a:${id}`)),
-    ...goals.flatMap((goal) => goal.linkedSavingsIds.map((id) => `s:${id}`)),
-  ]).size;
+  const activeIds = new Set(savingsSources.map((source) => source.id));
+  const linkedSourceCount = new Set(
+    goals.flatMap((goal) => goal.linkedSavingsIds.filter((id) => activeIds.has(id))),
+  ).size;
 
   function resetForm() {
     setEditingId("");
     setName("");
     setType("emergency");
     setTargetAmount("");
-    setCurrency("VND");
     setDeadline("");
     setManualAmount("");
-    setLinkedAccountIds([]);
     setLinkedSavingsIds([]);
   }
 
@@ -117,20 +89,18 @@ export default function FinancialGoals({
     setEditingId(goal.id);
     setName(goal.name);
     setType(goal.type);
-    setTargetAmount(formatFinanceAmountInput(goal.targetAmount));
-    setCurrency(goal.currency);
+    setTargetAmount(formatAmountInput(goal.targetAmount));
     setDeadline(goal.deadline ?? "");
     setManualAmount(
-      goal.manualAmount ? formatFinanceAmountInput(goal.manualAmount) : "",
+      goal.manualAmount ? formatAmountInput(goal.manualAmount) : "",
     );
-    setLinkedAccountIds(goal.linkedAccountIds);
-    setLinkedSavingsIds(goal.linkedSavingsIds);
+    setLinkedSavingsIds(goal.linkedSavingsIds.filter((id) => activeIds.has(id)));
     setModalOpen(true);
   }
 
   function submitGoal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const parsedTarget = parseFinanceAmountInput(targetAmount);
+    const parsedTarget = parseAmount(targetAmount);
     if (!name.trim() || !parsedTarget) return;
     const existing = goals.find((goal) => goal.id === editingId);
     const nextGoal: FinancialGoal = {
@@ -138,11 +108,11 @@ export default function FinancialGoals({
       name: name.trim().slice(0, 120),
       type,
       targetAmount: parsedTarget,
-      currency,
+      currency: "VND",
       ...(deadline ? { deadline } : {}),
-      linkedAccountIds,
+      linkedAccountIds: existing?.linkedAccountIds ?? [],
       linkedSavingsIds,
-      manualAmount: parseFinanceAmountInput(manualAmount),
+      manualAmount: parseAmount(manualAmount),
       createdAt: existing?.createdAt ?? new Date().toISOString(),
     };
     onChange(
@@ -157,14 +127,6 @@ export default function FinancialGoals({
   function removeGoal(goal: FinancialGoal) {
     if (!window.confirm(`Xóa mục tiêu “${goal.name}”?`)) return;
     onChange(goals.filter((item) => item.id !== goal.id));
-  }
-
-  function toggleAccount(id: string) {
-    setLinkedAccountIds((current) =>
-      current.includes(id)
-        ? current.filter((item) => item !== id)
-        : [...current, id],
-    );
   }
 
   function toggleSavings(id: number) {
@@ -182,8 +144,7 @@ export default function FinancialGoals({
           <span className={styles.kicker}>BẢN ĐỒ MỤC TIÊU</span>
           <h2>Biến từng khoản tiền thành một kế hoạch cụ thể</h2>
           <p>
-            Gắn tài khoản và khoản tiết kiệm vào mục tiêu. Tiến độ tự cập nhật
-            theo số dư thực tế và tỷ giá bạn đã chọn.
+            Chọn khoản gửi cho mục tiêu này. Nếu bạn có tiền tiết kiệm riêng, hãy nhập thêm để tính vào tiến độ.
           </p>
         </div>
         <button type="button" onClick={openNewGoal}>＋ Thêm mục tiêu</button>
@@ -192,8 +153,7 @@ export default function FinancialGoals({
       <div className={styles.summary}>
         <article><span>Mục tiêu đang theo dõi</span><strong>{goals.length}</strong></article>
         <article><span>Đã hoàn thành</span><strong>{completedCount}</strong></article>
-        <article><span>Nguồn tiền đã liên kết</span><strong>{linkedSourceCount}</strong></article>
-        <article><span>Tỷ giá quy đổi</span><strong>1 KRW = {exchangeSettings.krwToVndRate.toLocaleString("vi-VN", { maximumFractionDigits: 4 })} VND</strong></article>
+        <article><span>Khoản gửi đã liên kết</span><strong>{linkedSourceCount}</strong></article>
       </div>
 
       {goalProgress.length ? (
@@ -203,7 +163,7 @@ export default function FinancialGoals({
               goalTypeOptions.find((item) => item.value === goal.type) ??
               goalTypeOptions[4];
             const sourceCount =
-              goal.linkedAccountIds.length + goal.linkedSavingsIds.length;
+              goal.linkedSavingsIds.filter((id) => activeIds.has(id)).length;
             return (
               <article className={styles.goalCard} key={goal.id}>
                 <div className={styles.cardHeading}>
@@ -215,23 +175,22 @@ export default function FinancialGoals({
                   </div>
                 </div>
                 <div className={styles.amountRow}>
-                  <div><span>Đã có</span><strong>{formatMoney(progress.currentAmount, goal.currency)}</strong></div>
-                  <div><span>Mục tiêu</span><strong>{formatMoney(goal.targetAmount, goal.currency)}</strong></div>
+                  <div><span>Đã có</span><strong>{formatCurrency(progress.currentAmount)}</strong></div>
+                  <div><span>Mục tiêu</span><strong>{formatCurrency(goal.targetAmount)}</strong></div>
                 </div>
                 <div className={styles.progressHeader}>
                   <span>{Math.round(progress.percentage)}% hoàn thành</span>
-                  <span>Còn {formatMoney(progress.remaining, goal.currency)}</span>
+                  <span>Còn {formatCurrency(progress.remaining)}</span>
                 </div>
                 <div className={styles.progressTrack} role="progressbar" aria-label={`Tiến độ ${goal.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress.percentage)}>
                   <span style={{ width: `${progress.percentage}%` }} />
                 </div>
                 <div className={styles.sourceBreakdown}>
-                  <span>Tài khoản <b>{formatMoney(progress.accountValue, goal.currency)}</b></span>
-                  <span>Tiết kiệm <b>{formatMoney(progress.savingsValue, goal.currency)}</b></span>
-                  {progress.manualAmount > 0 && <span>Ngoài hệ thống <b>{formatMoney(progress.manualAmount, goal.currency)}</b></span>}
+                  <span>Khoản gửi <b>{formatCurrency(progress.savingsValue)}</b></span>
+                  {progress.manualAmount > 0 && <span>Tiết kiệm nhập thêm <b>{formatCurrency(progress.manualAmount)}</b></span>}
                 </div>
                 <footer>
-                  <span>{sourceCount ? `${sourceCount} nguồn tiền liên kết` : "Chưa liên kết nguồn tiền"}</span>
+                  <span>{sourceCount ? `${sourceCount} khoản gửi liên kết` : "Chưa chọn khoản gửi"}</span>
                   <span>{goal.deadline ? `Hạn ${new Intl.DateTimeFormat("vi-VN").format(new Date(`${goal.deadline}T00:00:00`))}` : "Không đặt thời hạn"}</span>
                 </footer>
               </article>
@@ -256,23 +215,15 @@ export default function FinancialGoals({
             </div>
             <div className={styles.formGrid}>
               <label className={styles.wide}>Tên mục tiêu<input autoFocus required value={name} onChange={(event) => setName(event.target.value)} placeholder="Ví dụ: Quỹ khẩn cấp 6 tháng" /></label>
-              <label>Loại mục tiêu<select value={type} onChange={(event) => setType(event.target.value as FinancialGoalType)}>{goalTypeOptions.map((item) => <option key={item.value} value={item.value}>{item.icon} {item.label}</option>)}</select></label>
-              <label>Đơn vị<select value={currency} onChange={(event) => setCurrency(event.target.value as FinanceCurrency)}><option value="VND">VND</option><option value="KRW">KRW</option></select></label>
-              <label>Số tiền mục tiêu<input required inputMode="numeric" value={targetAmount} onChange={(event) => setTargetAmount(formatFinanceAmountInput(event.target.value))} placeholder="100.000.000" /></label>
+              <label className={styles.wide}>Loại mục tiêu<select value={type} onChange={(event) => setType(event.target.value as FinancialGoalType)}>{goalTypeOptions.map((item) => <option key={item.value} value={item.value}>{item.icon} {item.label}</option>)}</select></label>
+              <label>Số tiền mục tiêu (VND)<input required inputMode="numeric" value={targetAmount} onChange={(event) => setTargetAmount(formatAmountInput(event.target.value))} placeholder="100.000.000" /></label>
               <label>Thời hạn (không bắt buộc)<input type="date" value={deadline} onChange={(event) => setDeadline(event.target.value)} /></label>
-              <label className={styles.wide}>Đã tích lũy ngoài các tài khoản bên dưới<input inputMode="numeric" value={manualAmount} onChange={(event) => setManualAmount(formatFinanceAmountInput(event.target.value))} placeholder="0" /></label>
-            </div>
-            <div className={styles.sourcePicker}>
-              <div><span>TÀI KHOẢN</span><small>Số dư được quy đổi tự động</small></div>
-              <div className={styles.checkGrid}>
-                {finance.accounts.map((account) => <label key={account.id}><input type="checkbox" checked={linkedAccountIds.includes(account.id)} onChange={() => toggleAccount(account.id)} /><span>{account.icon} {account.name}<small>{account.currency}</small></span></label>)}
-                {!finance.accounts.length && <p>Chưa có tài khoản để liên kết.</p>}
-              </div>
+              <label className={styles.wide}>Tiết kiệm ngoài các khoản gửi đã chọn (VND, không bắt buộc)<input inputMode="numeric" value={manualAmount} onChange={(event) => setManualAmount(formatAmountInput(event.target.value))} placeholder="0" /></label>
             </div>
             <div className={styles.sourcePicker}>
               <div><span>KHOẢN TIẾT KIỆM</span><small>Giá trị hiện tại gồm lãi tích lũy</small></div>
               <div className={styles.checkGrid}>
-                {savingsSources.map((item) => <label key={item.id}><input type="checkbox" checked={linkedSavingsIds.includes(item.id)} onChange={() => toggleSavings(item.id)} /><span>◇ {item.name}<small>{item.bankName || formatMoney(item.currentValueVnd, "VND")}</small></span></label>)}
+                {savingsSources.map((item) => <label key={item.id}><input type="checkbox" checked={linkedSavingsIds.includes(item.id)} onChange={() => toggleSavings(item.id)} /><span>◇ {item.name}<small>{[item.bankName, formatCurrency(item.currentValueVnd)].filter(Boolean).join(" · ")}</small></span></label>)}
                 {!savingsSources.length && <p>Chưa có khoản tiết kiệm đang hoạt động.</p>}
               </div>
             </div>

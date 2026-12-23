@@ -45,6 +45,7 @@ import {
   type CloudSyncStatus,
   type SafetySnapshot,
   appendSafetySnapshot,
+  displayBackupLabel,
   createBackupPayload,
   createCloudAppState,
   createSafetySnapshot,
@@ -75,8 +76,6 @@ import {
   createDefaultFinanceState,
   FinanceState,
   normalizeFinanceState,
-  reconcileProsperityFundingTransactions,
-  reconcileSavingsFundingTransactions,
 } from "@/lib/finance";
 import {
   DEFAULT_EXCHANGE_SETTINGS,
@@ -118,37 +117,6 @@ const VERSION_HISTORY_KEY = "versionHistory";
 const WORKSPACE_KEY = "activeWorkspace";
 const PROSPERITY_KEY = 'prosperityItems';
 const SAFETY_SNAPSHOTS_KEY = 'moneymindSafetySnapshots';
-
-function createSavingsFinanceTransaction({
-  accountId,
-  amount,
-  date,
-  id,
-  note,
-  savingsId,
-  type,
-  createdAt,
-}: {
-  accountId: string;
-  amount: number;
-  date: string;
-  id: string;
-  note: string;
-  savingsId: number;
-  type: "savings-deposit" | "savings-settlement";
-  createdAt?: string;
-}): FinanceState["transactions"][number] {
-  return {
-    id,
-    type,
-    amount,
-    date,
-    accountId,
-    linkedSavingsId: savingsId,
-    note,
-    createdAt: createdAt ?? new Date().toISOString(),
-  };
-}
 
 function readStoredArray<T>(key: string): T[] | null {
   try {
@@ -224,7 +192,6 @@ export default function Home() {
   );
   const [settlingId, setSettlingId] = useState<number | null>(null);
   const [settlementDraft, setSettlementDraft] = useState<SettlementDraft>({
-    accountId: "",
     amount: "",
     date: "",
   });
@@ -351,13 +318,7 @@ export default function Home() {
       interestRate: storedGoal?.interestRate ?? "",
       monthlyContribution: storedGoal?.monthlyContribution ?? "",
     };
-    const localFinance = reconcileProsperityFundingTransactions(
-      reconcileSavingsFundingTransactions(
-        normalizeFinanceState(storedFinance),
-        localSavings,
-      ),
-      localProsperity,
-    );
+    const localFinance = normalizeFinanceState(storedFinance);
     const localExchange = normalizeExchangeSettings(storedExchange);
     const localFinancialGoals = normalizeFinancialGoals(storedFinancialGoals);
     const localVersionHistory = normalizeVersionHistory(storedVersionHistory);
@@ -1054,99 +1015,17 @@ export default function Home() {
           ? [...previousHistory, completedCycle]
           : previousHistory,
       bankName: form.bankName.trim().slice(0, 120) || undefined,
-      fundingAccountId: form.fundingAccountId || undefined,
-      settlementAccountId: form.settlementAccountId || undefined,
+      fundingAccountId: sourceItem?.fundingAccountId,
+      settlementAccountId: sourceItem?.settlementAccountId,
       maturityInstruction: isOpenEnded ? "return" : form.maturityInstruction,
       status: "active",
     };
-
-    if (mode === "add" || mode === "edit") {
-      const fundingTransactionId = `savings-${item.id}-initial`;
-      setFinance((current) => {
-        const existing = current.transactions.find(
-          (transaction) => transaction.id === fundingTransactionId,
-        );
-        const transactions = current.transactions.filter(
-          (transaction) => transaction.id !== fundingTransactionId,
-        );
-        const account = current.accounts.find(
-          (candidate) =>
-            candidate.id === item.fundingAccountId &&
-            candidate.currency === "VND" &&
-            !candidate.archived,
-        );
-        if (!account) return current;
-        const historicalEntry =
-          mode === "edit" && previousHistory.length > 0
-            ? existing
-            : undefined;
-        return {
-          ...current,
-          transactions: [
-            createSavingsFinanceTransaction({
-              accountId: account.id,
-              amount: historicalEntry?.amount ?? item.amount,
-              date: historicalEntry?.date ?? item.startDate,
-              id: fundingTransactionId,
-              note: `Gửi ${item.name}${item.bankName ? ` · ${item.bankName}` : ""}`,
-              savingsId: item.id,
-              type: "savings-deposit",
-              createdAt: existing?.createdAt,
-            }),
-            ...transactions,
-          ],
-        };
-      });
-    }
 
     if (mode !== "add" && editingId !== null) {
       setSavings((items) =>
         items.map((current) => (current.id === editingId ? item : current)),
       );
       if (mode === "reinvest" && sourceItem) {
-        const cycleNumber = previousHistory.length + 1;
-        setFinance((current) => {
-          const nextTransactions = [...current.transactions];
-          const fundingAccount = current.accounts.find(
-            (account) =>
-              account.id === item.fundingAccountId &&
-              account.currency === "VND" &&
-              !account.archived,
-          );
-          const settlementAccount = current.accounts.find(
-            (account) =>
-              account.id === item.settlementAccountId &&
-              account.currency === "VND" &&
-              !account.archived,
-          );
-          if (additionalContribution > 0 && fundingAccount) {
-            nextTransactions.unshift(
-              createSavingsFinanceTransaction({
-                accountId: fundingAccount.id,
-                amount: additionalContribution,
-                date: item.startDate,
-                id: `savings-${item.id}-contribution-${cycleNumber}`,
-                note: `Bổ sung vốn cho ${item.name}`,
-                savingsId: item.id,
-                type: "savings-deposit",
-              }),
-            );
-          }
-          if (cashRemainder > 0 && settlementAccount) {
-            nextTransactions.unshift(
-              createSavingsFinanceTransaction({
-                accountId: settlementAccount.id,
-                amount: cashRemainder,
-                date: item.startDate,
-                id: `savings-${item.id}-remainder-${cycleNumber}`,
-                note: `Tiền còn lại sau tái đầu tư ${item.name}`,
-                savingsId: item.id,
-                type: "savings-settlement",
-              }),
-            );
-          }
-          return { ...current, transactions: nextTransactions };
-        });
         if (cashRemainder > 0) {
           setMessage(
             `Đã tái đầu tư ${formatCurrency(amount)}. Số tiền còn lại là ${formatCurrency(cashRemainder)}.`,
@@ -1178,7 +1057,6 @@ export default function Home() {
         : item.totalAmount;
     setSettlingId(item.id);
     setSettlementDraft({
-      accountId: item.settlementAccountId ?? "",
       amount: formatAmountInput(Math.round(expectedAmount)),
       date: today,
     });
@@ -1186,7 +1064,7 @@ export default function Home() {
 
   function closeSettlement() {
     setSettlingId(null);
-    setSettlementDraft({ accountId: "", amount: "", date: "" });
+    setSettlementDraft({ amount: "", date: "" });
   }
 
   function handleSettlement(event: FormEvent<HTMLFormElement>) {
@@ -1202,44 +1080,10 @@ export default function Home() {
               status: "settled",
               settledAt: settlementDraft.date,
               actualSettlementAmount: actualAmount,
-              settlementAccountId: settlementDraft.accountId || undefined,
             }
           : candidate,
       ),
     );
-
-    const settlementTransactionId = `savings-${item.id}-settlement`;
-    setFinance((current) => {
-      const existing = current.transactions.find(
-        (transaction) => transaction.id === settlementTransactionId,
-      );
-      const transactions = current.transactions.filter(
-        (transaction) => transaction.id !== settlementTransactionId,
-      );
-      const account = current.accounts.find(
-        (candidate) =>
-          candidate.id === settlementDraft.accountId &&
-          candidate.currency === "VND" &&
-          !candidate.archived,
-      );
-      if (!account) return current;
-      return {
-        ...current,
-        transactions: [
-          createSavingsFinanceTransaction({
-            accountId: account.id,
-            amount: actualAmount,
-            date: settlementDraft.date,
-            id: settlementTransactionId,
-            note: `${item.termType === "open-ended" ? "Rút" : "Tất toán"} ${item.name}${item.bankName ? ` · ${item.bankName}` : ""}`,
-            savingsId: item.id,
-            type: "savings-settlement",
-            createdAt: existing?.createdAt,
-          }),
-          ...transactions,
-        ],
-      };
-    });
 
     setMessage(
       `Đã ${item.termType === "open-ended" ? "rút" : "tất toán"} “${item.name}” với số tiền thực nhận ${formatCurrency(actualAmount)}.`,
@@ -1282,7 +1126,7 @@ export default function Home() {
 
     if (
       !window.confirm(
-        `Xóa khoản gửi “${item.name}” cùng toàn bộ lịch sử tái đầu tư và giao dịch liên kết?`,
+        `Xóa khoản gửi “${item.name}” cùng toàn bộ lịch sử tái đầu tư?`,
       )
     ) {
       return;
@@ -1292,12 +1136,6 @@ export default function Home() {
     setCashLedger((entries) =>
       entries.filter((entry) => entry.savingsId !== id),
     );
-    setFinance((current) => ({
-      ...current,
-      transactions: current.transactions.filter(
-        (transaction) => transaction.linkedSavingsId !== id,
-      ),
-    }));
     if (editingId === id) resetForm();
     if (expandedHistoryId === id) setExpandedHistoryId(null);
     setMessage(`Đã xóa “${item.name}”.`);
@@ -1317,8 +1155,6 @@ export default function Home() {
       startDate:
         nextMode === "reinvest" ? item.maturityDate : item.startDate,
       bankName: item.bankName ?? "",
-      fundingAccountId: item.fundingAccountId ?? "",
-      settlementAccountId: item.settlementAccountId ?? "",
       maturityInstruction: item.maturityInstruction ?? "decide-later",
     });
     setMode(nextMode);
@@ -1356,30 +1192,23 @@ export default function Home() {
   }
 
   function applyCoreState(core: AppStateCore) {
-    const repairedCore = {
-      ...core,
-      finance: reconcileProsperityFundingTransactions(
-        reconcileSavingsFundingTransactions(core.finance, core.savings),
-        core.prosperity,
-      ),
-    };
-    lastCoreSignatureRef.current = JSON.stringify(repairedCore);
-    setSavings(repairedCore.savings);
-    setProsperityItems(repairedCore.prosperity);
-    setInterestRates(repairedCore.interestRates);
-    setCashLedger(repairedCore.cashLedger);
-    setFinance(repairedCore.finance);
-    setGoalMonthlyInterest(repairedCore.goal.monthlyInterest);
-    setGoalInterestRate(repairedCore.goal.interestRate);
-    setGoalMonthlyContribution(repairedCore.goal.monthlyContribution);
-    setExchangeSettings(repairedCore.exchange);
-    setFinancialGoals(repairedCore.financialGoals);
+    lastCoreSignatureRef.current = JSON.stringify(core);
+    setSavings(core.savings);
+    setProsperityItems(core.prosperity);
+    setInterestRates(core.interestRates);
+    setCashLedger(core.cashLedger);
+    setFinance(core.finance);
+    setGoalMonthlyInterest(core.goal.monthlyInterest);
+    setGoalInterestRate(core.goal.interestRate);
+    setGoalMonthlyContribution(core.goal.monthlyContribution);
+    setExchangeSettings(core.exchange);
+    setFinancialGoals(core.financialGoals);
   }
 
   function restoreVersion(version: AppVersion) {
     const versionIndex = versionHistory.findIndex((item) => item.id === version.id);
     if (versionIndex < 0) return;
-    if (!window.confirm(`Khôi phục “${version.label}”? Trạng thái hiện tại sẽ được thay bằng phiên bản đã chọn.`)) return;
+    if (!window.confirm(`Khôi phục “${displayBackupLabel(version.label)}”? Trạng thái hiện tại sẽ được thay bằng phiên bản đã chọn.`)) return;
     captureSafetySnapshot('Trước khi khôi phục lịch sử phiên bản');
     applyCoreState(version.data);
     setVersionHistory((current) => current.slice(0, versionIndex + 1));
@@ -1403,7 +1232,7 @@ export default function Home() {
     captureSafetySnapshot('Sao lưu toàn bộ thủ công');
     setBackupStatus({
       kind: "success",
-      text: `Đã tải bản sao toàn bộ gồm ${savings.length} khoản Tích lũy, ${finance.accounts.length} tài khoản, ${finance.transactions.length} giao dịch và ${financialGoals.length} mục tiêu.`,
+      text: `Đã tải bản sao lưu gồm ${savings.length} khoản gửi và ${financialGoals.length} mục tiêu.`,
     });
   }
 
@@ -1440,7 +1269,7 @@ export default function Home() {
     if (!snapshot) return;
     if (
       !window.confirm(
-        `Khôi phục bản sao “${snapshot.label}”? Dữ liệu hiện tại sẽ được giữ lại thành một bản sao an toàn khác trước khi khôi phục.`,
+        `Khôi phục bản sao “${displayBackupLabel(snapshot.label)}”? Dữ liệu hiện tại sẽ được giữ lại thành một bản sao an toàn khác trước khi khôi phục.`,
       )
     ) {
       return;
@@ -1474,7 +1303,7 @@ export default function Home() {
       if (!payload) throw new Error("Invalid backup");
 
       const shouldRestore = window.confirm(
-        `Khôi phục ${payload.savings.length} khoản Tích lũy và dữ liệu tài chính từ bản sao lưu? Toàn bộ dữ liệu hiện có trên thiết bị này sẽ bị thay thế.`,
+        `Khôi phục ${payload.savings.length} khoản Tích lũy và các mục tiêu từ bản sao lưu? Toàn bộ dữ liệu hiện có trên thiết bị này sẽ bị thay thế.`,
       );
       if (!shouldRestore) return;
 
@@ -1837,7 +1666,7 @@ export default function Home() {
           <h1>Thiết bị này đang có dữ liệu cũ</h1>
           <p>
             Tìm thấy <strong>{savings.length} khoản Tích lũy</strong> và{
-            " "}<strong>{finance.transactions.length} giao dịch</strong>. Ứng dụng sẽ
+            " "}<strong>{financialGoals.length} mục tiêu</strong>. Ứng dụng sẽ
             không tự ghi đè cho đến khi bạn chọn.
           </p>
           {cloudError && (
@@ -1897,7 +1726,7 @@ export default function Home() {
           </h1>
           <p>
               {activeWorkspace === "goals"
-                ? "Gắn tài khoản và khoản tiết kiệm vào quỹ khẩn cấp, mua nhà, du lịch, học phí hoặc kế hoạch riêng của bạn."
+                ? "Chọn khoản gửi cho từng mục tiêu và theo dõi số tiền còn thiếu."
                 : activeWorkspace === "backup"
                   ? "Tải toàn bộ dữ liệu về máy và giữ các bản sao an toàn độc lập với đồng bộ đám mây."
                 : "Theo dõi từng khoản gửi, lãi sau khấu trừ và số tiền dự kiến khi đáo hạn — tất cả trong một nơi."}
@@ -2021,11 +1850,8 @@ export default function Home() {
     <BackupPanel
       backupStatus={backupStatus}
       backupSummary={{
-        accounts: finance.accounts.length,
-        budgets: finance.budgets.length,
         financialGoals: financialGoals.length,
         savings: savings.length,
-        transactions: finance.transactions.length,
         versions: versionHistory.length,
       }}
       onCreateSafetySnapshot={handleCreateSafetySnapshot}
@@ -2065,12 +1891,11 @@ export default function Home() {
           {cloudBanner}
           <FinancialGoals
             exchangeSettings={exchangeSettings}
-            finance={finance}
             goals={financialGoals}
             onChange={setFinancialGoals}
             savingsSources={goalSavingsSources}
           />
-          <footer><p>MoneyMind · Tiến độ mục tiêu dùng số dư và tỷ giá đã lưu trong tài khoản của bạn.</p></footer>
+          <footer><p>MoneyMind · Mỗi khoản gửi được tính theo giá trị hiện tại, gồm cả lãi đã tích lũy.</p></footer>
         </div>
       </main>
     );
@@ -2147,7 +1972,6 @@ export default function Home() {
           suggestedGoalRate={suggestedGoalRate}
         />
         <SavingsList
-          accounts={finance.accounts}
           collapsedRates={collapsedRates}
           expandedHistoryId={expandedHistoryId}
           onDelete={handleDelete}

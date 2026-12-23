@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { FinanceAccount } from "@/lib/finance";
 import {
   calculateAccruedInterest,
   calculateInterestToday,
@@ -16,7 +15,6 @@ import {
 import type { SavingsFormMode } from "./deposit-form";
 
 export default function SavingsList({
-  accounts,
   collapsedRates,
   expandedHistoryId,
   onDelete,
@@ -29,7 +27,6 @@ export default function SavingsList({
   savings,
   today,
 }: {
-  accounts: FinanceAccount[];
   collapsedRates: Set<number>;
   expandedHistoryId: number | null;
   onDelete: (id: number) => void;
@@ -199,12 +196,6 @@ export default function SavingsList({
                             item,
                             today,
                           );
-                          const fundingAccount = accounts.find(
-                            (account) => account.id === item.fundingAccountId,
-                          );
-                          const settlementAccount = accounts.find(
-                            (account) => account.id === item.settlementAccountId,
-                          );
 
                           return (
                           <div className={`savings-item ${isItemExpanded ? "expanded" : "collapsed"}`} key={item.id}>
@@ -345,7 +336,6 @@ export default function SavingsList({
                                   <strong>
                                     +{formatCurrency(Math.max(0, (item.actualSettlementAmount ?? item.totalAmount) - item.amount))}
                                   </strong>
-                                  {settlementAccount && <small>{settlementAccount.name}</small>}
                                 </div>
                               </div>
                             ) : (
@@ -457,14 +447,6 @@ export default function SavingsList({
                                   )}
                                 </strong>
                               </div>
-                              {fundingAccount && <div className="detail-item">
-                                <span>Tài khoản nguồn</span>
-                                <strong>{fundingAccount.name}</strong>
-                              </div>}
-                              {settlementAccount && <div className="detail-item">
-                                <span>Tài khoản nhận</span>
-                                <strong>{settlementAccount.name}</strong>
-                              </div>}
                               <div className="detail-item">
                                 <span>
                                   {isOpenEnded ? "Cách rút" : "Chỉ thị đáo hạn"}

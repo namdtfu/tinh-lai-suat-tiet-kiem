@@ -1,5 +1,4 @@
 import {
-  calculateAccountBalance,
   calculateTotalsByCurrency,
 } from "./finance.ts";
 import type {
@@ -54,7 +53,6 @@ export type NetWorthSnapshot = {
 };
 
 export type FinancialGoalProgress = {
-  accountValue: number;
   currentAmount: number;
   manualAmount: number;
   percentage: number;
@@ -204,26 +202,32 @@ export function calculateNetWorth(
   };
 }
 
+// Convert old goals for display without rewriting stored amounts on load.
+export function goalInVnd(goal: FinancialGoal, settings: ExchangeRateSettings): FinancialGoal {
+  if (goal.currency === "VND") return goal;
+  const toVnd = (value: number) =>
+    Math.round(convertCurrency(value, goal.currency, "VND", settings));
+  return {
+    ...goal,
+    currency: "VND",
+    targetAmount: Math.max(1, toVnd(goal.targetAmount)),
+    manualAmount: toVnd(goal.manualAmount),
+  };
+}
+
 export function calculateFinancialGoalProgress(
-  goal: FinancialGoal,
-  finance: FinanceState,
+  storedGoal: FinancialGoal,
   savingsSources: GoalSavingsSource[],
   settings: ExchangeRateSettings,
 ): FinancialGoalProgress {
-  const accountIds = new Set(goal.linkedAccountIds);
-  const accountValue = finance.accounts.reduce((sum, account) => {
-    if (!accountIds.has(account.id)) return sum;
-    const balance = calculateAccountBalance(account, finance.transactions);
-    return sum + convertCurrency(balance, account.currency, goal.currency, settings);
-  }, 0);
+  const goal = goalInVnd(storedGoal, settings);
   const savingsIds = new Set(goal.linkedSavingsIds);
   const savingsValue = savingsSources.reduce((sum, item) => {
     if (!savingsIds.has(item.id)) return sum;
-    return sum + convertCurrency(item.currentValueVnd, "VND", goal.currency, settings);
+    return sum + item.currentValueVnd;
   }, 0);
-  const currentAmount = accountValue + savingsValue + goal.manualAmount;
+  const currentAmount = savingsValue + goal.manualAmount;
   return {
-    accountValue,
     currentAmount,
     manualAmount: goal.manualAmount,
     percentage: Math.min(100, Math.max(0, (currentAmount / goal.targetAmount) * 100)),
