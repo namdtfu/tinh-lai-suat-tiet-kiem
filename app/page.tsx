@@ -9,7 +9,6 @@ import {
   useState,
 } from "react";
 import {
-  calculateProsperityValueOnDate,
   normalizeProsperityItem,
   type ProsperityItem,
 } from '@/lib/prosperity';
@@ -63,7 +62,6 @@ import {
   parseBackupPayload,
   parseCloudAppState,
 } from "@/lib/app-state";
-import FinanceManager from "./finance-manager";
 import FinancialGoals from "./financial-goals";
 import ActionCenter from "./savings/action-center";
 import DepositForm, {
@@ -80,7 +78,6 @@ import SettlementModal, {
 import {
   createDefaultFinanceState,
   FinanceState,
-  getCategorySpent,
   normalizeFinanceState,
   reconcileProsperityFundingTransactions,
   reconcileSavingsFundingTransactions,
@@ -104,7 +101,6 @@ import {
   formatAmountInput,
   formatCurrency,
   formatRate,
-  getMonthKey,
   getTodayIso,
   parseAmount,
   recalculateSavingsItem,
@@ -401,7 +397,6 @@ export default function Home() {
     setVersionHistory(localVersionHistory);
     setSafetySnapshots(localSafetySnapshots);
     setActiveWorkspace(
-      storedWorkspace === "finance" ||
         storedWorkspace === "goals" ||
         storedWorkspace === "backup"
         ? storedWorkspace
@@ -616,9 +611,7 @@ export default function Home() {
         const latest = current[current.length - 1];
         if (latest && JSON.stringify(latest.data) === signature) return current;
         const workspaceLabel =
-          activeWorkspace === "finance"
-            ? "Cập nhật thu chi"
-            : activeWorkspace === "goals"
+          activeWorkspace === "goals"
               ? "Cập nhật mục tiêu"
               : "Cập nhật tiết kiệm";
         return [...current, {
@@ -862,16 +855,6 @@ export default function Home() {
   );
 
   const today = getTodayIso();
-  const prosperityCurrentValue = useMemo(
-    () =>
-      activeProsperityItems.reduce(
-        (sum, item) =>
-          sum + calculateProsperityValueOnDate(item, today).totalValue,
-        0,
-      ),
-    [activeProsperityItems, today],
-  );
-
   const summary = useMemo(() => {
     const principal = activeSavings.reduce((sum, item) => sum + item.amount, 0);
     const interest = activeSavings.reduce(
@@ -926,32 +909,9 @@ export default function Home() {
     });
     return { nextSevenDays, nextThirtyDays, overdue };
   }, [activeSavings, today]);
-  const budgetAlerts = useMemo(() => {
-    const monthKey = getMonthKey(today);
-    return finance.budgets.flatMap((budget) => {
-      const spent = getCategorySpent(
-        finance,
-        budget.categoryId,
-        monthKey,
-        budget.currency,
-      );
-      const ratio = spent / budget.monthlyLimit;
-      if (ratio < 0.8) return [];
-      const category = finance.categories.find(
-        (item) => item.id === budget.categoryId,
-      );
-      return [{
-        budget,
-        categoryName: category?.name ?? "Nhóm chi",
-        ratio,
-        spent,
-      }];
-    });
-  }, [finance, today]);
   const reminderCount =
     maturityAlerts.overdue.length +
-    maturityAlerts.nextSevenDays.length +
-    budgetAlerts.length;
+    maturityAlerts.nextSevenDays.length;
   const currentPortfolio = useMemo(() => {
     return activeSavings.reduce(
       (sum, item) => sum + calculateCycleValueOnDate(item, today),
@@ -1526,7 +1486,7 @@ export default function Home() {
 
     if (
       !window.confirm(
-        `Xóa khoản gửi “${item.name}” cùng toàn bộ lịch sử tái đầu tư và giao dịch Thu chi liên kết?`,
+        `Xóa khoản gửi “${item.name}” cùng toàn bộ lịch sử tái đầu tư và giao dịch liên kết?`,
       )
     ) {
       return;
@@ -1647,7 +1607,7 @@ export default function Home() {
     captureSafetySnapshot('Sao lưu toàn bộ thủ công');
     setBackupStatus({
       kind: "success",
-      text: `Đã tải bản sao toàn bộ gồm ${savings.length} khoản Tích lũy, ${prosperityItems.length} khoản Phát lộc, ${finance.accounts.length} tài khoản, ${finance.transactions.length} giao dịch thu chi và ${financialGoals.length} mục tiêu.`,
+      text: `Đã tải bản sao toàn bộ gồm ${savings.length} khoản Tích lũy, ${prosperityItems.length} khoản Phát lộc, ${finance.accounts.length} tài khoản, ${finance.transactions.length} giao dịch và ${financialGoals.length} mục tiêu.`,
     });
   }
 
@@ -1718,7 +1678,7 @@ export default function Home() {
       if (!payload) throw new Error("Invalid backup");
 
       const shouldRestore = window.confirm(
-        `Khôi phục ${payload.savings.length} khoản Tích lũy, ${payload.prosperity.length} khoản Phát lộc và dữ liệu thu chi từ bản sao lưu? Toàn bộ dữ liệu hiện có trên thiết bị này sẽ bị thay thế.`,
+        `Khôi phục ${payload.savings.length} khoản Tích lũy, ${payload.prosperity.length} khoản Phát lộc và dữ liệu tài chính từ bản sao lưu? Toàn bộ dữ liệu hiện có trên thiết bị này sẽ bị thay thế.`,
       );
       if (!shouldRestore) return;
 
@@ -2082,7 +2042,7 @@ export default function Home() {
           <p>
             Tìm thấy <strong>{savings.length} khoản Tích lũy</strong>,{
             ' '}<strong>{prosperityItems.length} khoản Phát lộc</strong> và{
-            " "}<strong>{finance.transactions.length} giao dịch thu chi</strong>. Ứng dụng sẽ
+            " "}<strong>{finance.transactions.length} giao dịch</strong>. Ứng dụng sẽ
             không tự ghi đè cho đến khi bạn chọn.
           </p>
           {cloudError && (
@@ -2124,30 +2084,24 @@ export default function Home() {
 
   const appHeader = (
     <>
-      <header className={`hero${activeWorkspace === "finance" ? " finance-hero" : activeWorkspace === "goals" ? " goals-hero" : ""}`}>
+      <header className={`hero${activeWorkspace === "goals" ? " goals-hero" : ""}`}>
         <div className="hero-copy">
           <span className="eyebrow">
-            {activeWorkspace === "finance"
-              ? "QUẢN LÝ TÀI CHÍNH CÁ NHÂN"
-              : activeWorkspace === "goals"
+              {activeWorkspace === "goals"
                 ? "MỤC TIÊU TÀI CHÍNH"
                 : activeWorkspace === "backup"
                   ? "AN TOÀN DỮ LIỆU"
                 : "SỔ TIẾT KIỆM CÁ NHÂN"}
           </span>
           <h1>
-            {activeWorkspace === "finance"
-              ? "Thu chi rõ ràng, quyết định nhẹ đầu"
-              : activeWorkspace === "goals"
+              {activeWorkspace === "goals"
                 ? "Mỗi mục tiêu đều có một đường đi"
                 : activeWorkspace === "backup"
                   ? "Sao lưu tất cả, khôi phục chủ động"
                 : "Tính lãi suất tiết kiệm"}
           </h1>
           <p>
-            {activeWorkspace === "finance"
-              ? "Theo dõi tiền vào, tiền ra, ngân sách và số dư từng tài khoản trong cùng một nơi."
-              : activeWorkspace === "goals"
+              {activeWorkspace === "goals"
                 ? "Gắn tài khoản và khoản tiết kiệm vào quỹ khẩn cấp, mua nhà, du lịch, học phí hoặc kế hoạch riêng của bạn."
                 : activeWorkspace === "backup"
                   ? "Tải toàn bộ dữ liệu về máy và giữ các bản sao an toàn độc lập với đồng bộ đám mây."
@@ -2199,15 +2153,6 @@ export default function Home() {
         >
           <span aria-hidden="true">◇</span>
           Tiết kiệm
-        </button>
-        <button
-          type="button"
-          aria-current={activeWorkspace === "finance" ? "page" : undefined}
-          className={activeWorkspace === "finance" ? "active" : ""}
-          onClick={() => openWorkspace("finance")}
-        >
-          <span aria-hidden="true">↕</span>
-          Thu chi
         </button>
         <button
           type="button"
@@ -2270,7 +2215,6 @@ export default function Home() {
       onFormChange={setForm}
       onMessageChange={setMessage}
       onNewInterestRateChange={setNewInterestRate}
-      onOpenFinance={() => openWorkspace("finance")}
       onReset={closeDepositForm}
       onSubmit={handleSubmit}
       onUpdateForm={updateForm}
@@ -2324,28 +2268,6 @@ export default function Home() {
     );
   }
 
-  if (activeWorkspace === "finance") {
-    return (
-      <main className="page-shell">
-        <div className="app-container">
-          {appHeader}
-          {cloudBanner}
-          <FinanceManager
-            state={finance}
-            onChange={setFinance}
-            prosperityValueVnd={prosperityCurrentValue}
-            savingsValueVnd={currentPortfolio}
-            exchangeSettings={exchangeSettings}
-            onExchangeSettingsChange={setExchangeSettings}
-          />
-          <footer>
-            <p>MoneyMind · Dữ liệu thu chi được sao lưu và đồng bộ cùng tài khoản của bạn.</p>
-          </footer>
-        </div>
-      </main>
-    );
-  }
-
   if (activeWorkspace === "goals") {
     return (
       <main className="page-shell">
@@ -2393,7 +2315,6 @@ export default function Home() {
             onDelete={handleDeleteProsperity}
             onEditorOpenChange={setProsperityEditorOpen}
             onHarvest={handleHarvestProsperity}
-            onOpenFinance={() => openWorkspace("finance")}
             onSave={handleSaveProsperity}
             today={today}
           />
@@ -2429,9 +2350,7 @@ export default function Home() {
               </div>
             )}
             <ActionCenter
-              budgetAlerts={budgetAlerts}
               maturityAlerts={maturityAlerts}
-              onOpenFinance={() => openWorkspace("finance")}
               onOpenSettlement={openSettlement}
               reminderCount={reminderCount}
               today={today}

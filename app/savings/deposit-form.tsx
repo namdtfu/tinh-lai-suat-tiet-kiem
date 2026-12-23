@@ -26,7 +26,6 @@ export default function DepositForm({
   onFormChange,
   onMessageChange,
   onNewInterestRateChange,
-  onOpenFinance,
   onReset,
   onSubmit,
   onUpdateForm,
@@ -42,7 +41,6 @@ export default function DepositForm({
   onFormChange: Dispatch<SetStateAction<SavingsForm>>;
   onMessageChange: (message: string) => void;
   onNewInterestRateChange: (value: string) => void;
-  onOpenFinance: () => void;
   onReset: () => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   onUpdateForm: (field: keyof SavingsForm, value: string) => void;
@@ -326,13 +324,8 @@ export default function DepositForm({
               <p>
                 {accounts.length
                   ? "Khi liên kết, tiền gửi và tiền tất toán sẽ tự cập nhật số dư tài khoản nhưng không bị tính thành thu hoặc chi."
-                  : "Chưa có tài khoản VND. Hãy tạo một tài khoản VND trong phân hệ Thu chi để tự động cập nhật số dư."}
+                  : "Chưa có tài khoản VND. Bạn vẫn có thể lưu khoản gửi mà không liên kết tài khoản."}
               </p>
-              {!accounts.length && (
-                <button type="button" onClick={() => onOpenFinance()}>
-                  Tạo tài khoản VND
-                </button>
-              )}
             </div>
 
             <div className="rate-manager">

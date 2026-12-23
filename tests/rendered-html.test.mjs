@@ -30,7 +30,7 @@ test("server-renders the correct application entry screen", async () => {
 
   const html = await response.text();
   assert.match(html, /<html lang="vi">/i);
-  assert.match(html, /<title>MoneyMind – Tài sản, Ngân sách và Mục tiêu<\/title>/i);
+  assert.match(html, /<title>MoneyMind – Tài sản, Tiết kiệm và Mục tiêu<\/title>/i);
   const cloudEntryRendered = /Đang mở sổ tiết kiệm của bạn/i.test(html);
 
   if (cloudEntryRendered) {
@@ -272,8 +272,8 @@ test("includes a separate income and expense management workspace", async () => 
   ]);
   const manager = [managerSource, accountDialog, budgetDialog, transactionDialog, categoryDialog].join("\n");
 
-  assert.match(appState, /type AppWorkspace = "savings" \| "finance" \| "goals"/);
-  assert.match(page, /<FinanceManager/);
+  assert.match(appState, /type AppWorkspace = "savings" \| "goals"/);
+  assert.doesNotMatch(page, /<FinanceManager|openWorkspace\("finance"\)/);
   assert.match(page, /<FinancialGoals/);
   assert.match(manager, /Tổng quan/);
   assert.match(manager, /Giao dịch/);
@@ -377,7 +377,7 @@ test("includes linked savings lifecycle, settlement, and action reminders", asyn
   assert.match(page, /function handleSettlement/);
   assert.match(page, /GHI NHẬN THỰC TẾ/);
   assert.match(page, /Việc cần chú ý hôm nay/);
-  assert.match(page, /Ngân sách ≥ 80%/);
+  assert.doesNotMatch(page, /Ngân sách ≥ 80%/);
   assert.match(page, /transaction\.linkedSavingsId !== id/);
   assert.match(page, /reconcileSavingsFundingTransactions/);
   assert.match(page, /buildDailySavingsTrend\(savings, rangeStartDate, today\)/);
@@ -427,7 +427,7 @@ test("includes editable Phát lộc with complete VND funding and harvest flow",
   assert.match(source, /Lưu thay đổi/);
   assert.match(source, /transaction\.linkedProsperityId !== id/);
   assert.match(source, /reconcileProsperityFundingTransactions/);
-  assert.match(source, /prosperityValueVnd/);
+  assert.match(source, /prosperityPrincipal={prosperityPrincipal}/);
   assert.match(source, /type: 'prosperity-settlement'/);
   assert.match(source, /projectedTax/);
   assert.match(source, /INTEREST_DEDUCTION_RATE/);

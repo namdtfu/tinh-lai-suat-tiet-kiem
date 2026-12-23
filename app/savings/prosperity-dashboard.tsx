@@ -49,7 +49,6 @@ export default function ProsperityDashboard({
   onDelete,
   onHarvest,
   onEditorOpenChange,
-  onOpenFinance,
   onSave,
   today,
 }: {
@@ -58,7 +57,6 @@ export default function ProsperityDashboard({
   onDelete: (id: string) => void;
   onHarvest: (id: string) => boolean;
   onEditorOpenChange: (open: boolean) => void;
-  onOpenFinance: () => void;
   onSave: (item: ProsperityItem) => void;
   today: string;
 }) {
@@ -492,16 +490,6 @@ export default function ProsperityDashboard({
               khoản này.
             </small>
           </label>
-          <button
-            className='prosperity-manage-accounts'
-            type='button'
-            onClick={() => {
-              closeForm();
-              onOpenFinance();
-            }}
-          >
-            {accounts.length ? 'Quản lý tài khoản nguồn và nhận' : 'Tạo tài khoản VND để liên kết'}
-          </button>
           <fieldset>
             <legend>Thời gian ươm</legend>
             <div className='week-presets'>

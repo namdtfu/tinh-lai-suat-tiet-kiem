@@ -1,27 +1,15 @@
 "use client";
 
-import type { FinanceBudget } from "@/lib/finance";
 import { formatDate, type SavingsItem } from "@/lib/savings";
 import type { MaturityAlerts } from "./maturity-cashflow";
 
-type BudgetAlert = {
-  budget: FinanceBudget;
-  categoryName: string;
-  ratio: number;
-  spent: number;
-};
-
 export default function ActionCenter({
-  budgetAlerts,
   maturityAlerts,
-  onOpenFinance,
   onOpenSettlement,
   reminderCount,
   today,
 }: {
-  budgetAlerts: BudgetAlert[];
   maturityAlerts: MaturityAlerts;
-  onOpenFinance: () => void;
   onOpenSettlement: (item: SavingsItem) => void;
   reminderCount: number;
   today: string;
@@ -50,10 +38,6 @@ export default function ActionCenter({
               <span>Trong 8–30 ngày</span>
               <strong>{maturityAlerts.nextThirtyDays.length}</strong>
             </article>
-            <article className={budgetAlerts.length ? "budget" : ""}>
-              <span>Ngân sách ≥ 80%</span>
-              <strong>{budgetAlerts.length}</strong>
-            </article>
           </div>
           {reminderCount ? (
             <div className="reminder-list">
@@ -77,23 +61,9 @@ export default function ActionCenter({
                   </article>
                 );
               })}
-              {budgetAlerts.map((alert) => (
-                <article key={alert.budget.id}>
-                  <span className="reminder-icon budget" aria-hidden="true">%</span>
-                  <div>
-                    <strong>{alert.categoryName}</strong>
-                    <small>
-                      Đã dùng {Math.round(alert.ratio * 100)}% ngân sách {alert.budget.currency}
-                    </small>
-                  </div>
-                  <button type="button" onClick={() => onOpenFinance()}>
-                    Xem ngân sách
-                  </button>
-                </article>
-              ))}
             </div>
           ) : (
-            <p className="reminder-empty">Không có việc gấp. Các khoản gửi và ngân sách đang trong kế hoạch.</p>
+            <p className="reminder-empty">Không có khoản gửi nào cần xử lý ngay.</p>
           )}
         </section>
 

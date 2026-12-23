@@ -3,9 +3,9 @@ import { headers } from "next/headers";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const title = "MoneyMind – Tài sản, Ngân sách và Mục tiêu";
+  const title = "MoneyMind – Tài sản, Tiết kiệm và Mục tiêu";
   const description =
-    "Hợp nhất tài sản KRW/VND, theo dõi thu chi, dự báo ngân sách và liên kết tài khoản với các mục tiêu tài chính trong một ứng dụng.";
+    "Hợp nhất tài sản KRW/VND, theo dõi tiết kiệm và liên kết tài khoản với các mục tiêu tài chính trong một ứng dụng.";
   const createMetadata = (socialImage: string): Metadata => ({
     title,
     description,

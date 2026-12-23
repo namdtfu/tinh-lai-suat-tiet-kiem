@@ -33,7 +33,7 @@ export const MAX_BACKUP_SIZE = 5_000_000;
 export const SAFETY_SNAPSHOT_LIMIT = 7;
 const DEFAULT_INTEREST_RATES = [9, 8.5, 8, 7.5, 7, 6.5, 6];
 
-export type AppWorkspace = "savings" | "finance" | "goals" | "backup";
+export type AppWorkspace = "savings" | "goals" | "backup";
 
 export type GoalSettings = {
   interestRate: string;
