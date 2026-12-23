@@ -80,7 +80,7 @@ export type CloudAppState = {
   exchange: ExchangeRateSettings;
   financialGoals: FinancialGoal[];
   versionHistory: AppVersion[];
-  schemaVersion: 7;
+  schemaVersion: 8;
 };
 
 export type AppStateCore = {
@@ -496,7 +496,7 @@ export function parseCloudAppState(value: unknown): CloudAppState | null {
   const schemaVersion = isRecord(value) ? Number(value.schemaVersion) : 0;
   if (
     !isRecord(value) ||
-    ![1, 2, 3, 4, 5, 6, 7].includes(schemaVersion)
+    ![1, 2, 3, 4, 5, 6, 7, 8].includes(schemaVersion)
   ) {
     return null;
   }
@@ -518,7 +518,7 @@ export function parseCloudAppState(value: unknown): CloudAppState | null {
   if (!backup) return null;
 
   return {
-    schemaVersion: 7,
+    schemaVersion: 8,
     savings: backup.savings,
     prosperity: backup.prosperity,
     interestRates: backup.interestRates,
@@ -531,12 +531,14 @@ export function parseCloudAppState(value: unknown): CloudAppState | null {
   };
 }
 
+// Older clients discard contribution plans and exclusions when normalizing.
+// Publish v8 so they reject this payload instead of echoing a lossy copy.
 export function createCloudAppState(
   core: AppStateCore,
   versionHistory: AppVersion[],
 ): CloudAppState {
   return {
-    schemaVersion: 7,
+    schemaVersion: 8,
     ...core,
     versionHistory,
   };
@@ -563,8 +565,8 @@ export function getCoreFromCloudState(state: CloudAppState): AppStateCore {
     interestRates: state.interestRates,
     cashLedger: state.cashLedger,
     finance: state.finance,
-    goal: state.goal,
     exchange: state.exchange,
     financialGoals: state.financialGoals,
+    goal: state.goal,
   };
 }

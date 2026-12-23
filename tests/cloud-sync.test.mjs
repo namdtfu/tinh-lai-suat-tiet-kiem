@@ -219,3 +219,13 @@ test("a second quick edit can be resumed after the first write completes", () =>
   confirmGoalWrite(store, "a", [second], [second]);
   assert.equal(resumeGoals(store, "a", [second]).status, "saved");
 });
+
+test("cloud v8 protects plan and exclusion fields and still reads previous snapshots",()=>{
+ const plan={monthly:200000,annual:7.5,firstMonth:"2027-01"};
+ const goal={...sampleGoal,autoOwner:"An",linkedSavingsIds:[],excludedSavingsIds:[12],contributionPlan:plan};
+ const state=createCloudAppState({...createCore(),financialGoals:[goal]},[]);
+ assert.equal(state.schemaVersion,8);
+ assert.deepEqual(parseCloudAppState(JSON.parse(JSON.stringify(state))).financialGoals,[goal]);
+ assert.deepEqual(parseCloudAppState({...state,schemaVersion:7,financialGoals:[sampleGoal]}).financialGoals,[sampleGoal]);
+ assert.equal(parseCloudAppState({...state,schemaVersion:9}),null);
+});
