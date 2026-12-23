@@ -997,3 +997,26 @@ test("saved contribution plans roll month-end deposits and preserve the active c
  assert.equal(Math.round(result.value),Math.round(roll(roll(109500,152),29)+[151,122,91,61,30,0].reduce((s,d)=>s+roll(100000,d),0)))
  assert.equal(projectContributions("2028-03-01","2028-03-30",[],0,contributionPlan).count,0)
 })
+
+test("a deposit can only fund one goal, including automatic rules and equal amounts",async()=>{
+ const {allocateSources,linkConflict,normalizeFinancialGoals,ownerOfGoal}=await import("../lib/planning.ts")
+ const [a,b]=normalizeFinancialGoals([{id:"a",name:"A",targetAmount:500,autoOwner:"An"},{id:"b",name:"B",targetAmount:500,goalOwner:"An",linkedSavingsIds:[1]}])
+ const rows=[{id:1,owner:"An",amount:20},{id:2,owner:"An",amount:20},{id:3,owner:"Bình",amount:20}]
+ assert.equal(linkConflict(b,[a],rows),true)
+ assert.equal(linkConflict({...b,autoOwner:"An"},[a],[]),true)
+ assert.equal(linkConflict({...b,linkedSavingsIds:[2]},[b],rows),false)
+ assert.equal(linkConflict({...b,id:"c",linkedSavingsIds:[1]},[b],rows),true)
+ const [released]=normalizeFinancialGoals([{...a,excludedSavingsIds:[1]}])
+ assert.equal(linkConflict(b,[released],rows),false)
+ assert.equal(allocateSources([released],rows).has(1),false)
+ for(const list of [[a,b],[b,a],[released,b]]){
+  const map=allocateSources(list,rows)
+  assert.equal(map.size,2)
+  assert.equal(map.get(1).id,"b")
+  assert.equal(map.get(2).id,"a")
+  assert.equal(map.has(3),false)
+ }
+ assert.equal(ownerOfGoal(b,rows),"An")
+ assert.equal(ownerOfGoal({...b,goalOwner:undefined,linkedSavingsIds:[2,3]},rows),undefined)
+ assert.equal(allocateSources([b],[{id:1,owner:"Bình"}]).size,0)
+})

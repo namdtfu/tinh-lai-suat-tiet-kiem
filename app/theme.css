@@ -165,3 +165,25 @@ input::placeholder {color:var(--muted);opacity:.9}
 .mm.tools button {font-size:.8rem;padding-inline:9px}
 .mm.tools select {font-size:.88rem}
 }
+.owner-breakdown {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr));
+  gap:12px;
+  padding:20px;
+}
+.owner-breakdown button {
+  display:grid;
+  gap:6px;
+  text-align:left;
+  border-radius:16px;
+  padding:16px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  color:var(--ink);
+  font-size:1rem;
+}
+.owner-breakdown span {color:var(--accent);font-weight:700}
+.owner-breakdown small {line-height:1.6;color:var(--muted)}
+.owner-breakdown button:hover {border-color:var(--gold)}
+.mm button[aria-pressed=true] {background:var(--gold);color:#30251a}
+.mm label+button {margin-top:12px}

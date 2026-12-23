@@ -823,8 +823,22 @@ export default function Home() {
   );
 
   const [privacy,setPrivate]=useState(false)
-  const [owner,setOwner]=useState("")
-  const owners=Array.from(new Set(savings.flatMap(i=>i.owner?[i.owner]:[])))
+  const scopeKey="mm-owner-"+(cloudSession?.user.id??"device")
+  const [scopeState,changeScope]=useState({key:"",value:""})
+  const owners=Array.from(new Set([...savings.map(i=>i.owner),...financialGoals.map(g=>g.autoOwner||g.goalOwner)].filter((name):name is string=>!!name&&name!==":none:")))
+  const currentScope=scopeState.key===scopeKey?scopeState.value:""
+  const owner=currentScope===":none:"||owners.includes(currentScope)?currentScope:""
+  function setOwner(value:string){
+    changeScope({key:scopeKey,value})
+    localStorage.setItem(scopeKey,value)
+    setMessage("")
+    setExpandedHistoryId(null)
+    setCollapsedRates(new Set())
+  }
+  useEffect(()=>{
+    const timer=setTimeout(()=>changeScope({key:scopeKey,value:localStorage.getItem(scopeKey)||""}),0)
+    return ()=>clearTimeout(timer)
+  },[scopeKey])
   const filtered=useMemo(()=>savings.filter(i=>!owner||(owner===":none:"?!i.owner:i.owner===owner)),[owner,savings])
   const binKey="mm-trash-"+(cloudSession?.user.id??"device")
   type Removed={item:SavingsItem,entries:CashLedgerEntry[],until:number}
@@ -1085,7 +1099,7 @@ export default function Home() {
       status: "active",
     };
 
-    if(savings.some(i=>i.id!==item.id&&i.status==="active"&&i.amount===amount&&i.startDate===item.startDate&&i.term===item.term&&i.interestRate===item.interestRate)&&!window.confirm("Đã có sổ cùng số tiền, ngày gửi, kỳ hạn và lãi suất. Vẫn lưu?"))return
+    if(savings.some(i=>i.id!==item.id&&i.status==="active"&&i.owner===item.owner&&i.amount===amount&&i.startDate===item.startDate&&i.term===item.term&&i.interestRate===item.interestRate)&&!window.confirm("Đã có sổ cùng số tiền, ngày gửi, kỳ hạn và lãi suất. Vẫn lưu?"))return
     if (mode !== "add" && editingId !== null) {
       setSavings((items) =>
         items.map((current) => (current.id === editingId ? item : current)),
@@ -1855,7 +1869,7 @@ export default function Home() {
         })}
       </nav>
       <div className="mm tools">
-        {activeWorkspace==="savings"&&<select aria-label="Lọc chủ sở hữu" value={owner} onChange={e=>setOwner(e.target.value)}>
+        {activeWorkspace!=="backup"&&<select disabled={mode!=="add"||settlingId!==null||depositFormOpen} aria-label="Lọc chủ sở hữu" value={owner} onChange={e=>setOwner(e.target.value)}>
           <option value="">Tất cả chủ sở hữu</option><option value=":none:">Chưa phân loại</option>
           {owners.map(o=><option key={o}>{o}</option>)}
         </select>}
@@ -1940,6 +1954,7 @@ export default function Home() {
         <div className="app-container">
           {appHeader}
           {cloudBanner}
+          <p className="mm">Cài đặt, sao lưu và khôi phục áp dụng cho tất cả chủ sở hữu.</p>
           <div className="mm"><h3>Thùng rác · 30 ngày trên thiết bị này</h3>
           {!bin.length&&<p>Chưa có khoản gửi đã xóa.</p>}
           {bin.map(row=><div className="pair" key={row.item.id}>{row.item.name} · {formatCurrency(row.item.amount)}
@@ -1962,7 +1977,7 @@ export default function Home() {
         <div className="app-container">
           {appHeader}
           {cloudBanner}
-          <FinancialGoals
+          <FinancialGoals key={owner} scope={owner}
             exchangeSettings={exchangeSettings}
             goals={financialGoals}
             onChange={saveGoals}
@@ -2015,10 +2030,22 @@ export default function Home() {
             </button>
           </div>
         )}
-        {view==="Khoản gửi"&&<Owners items={savings} save={next=>{saveGoalsNow.current=true;setSavings(next);setOwner("");setMessage("Đã áp dụng phân loại.")}}/>}
+        {!owner&&view==="Phân tích"&&owners.length>0&&<section className="owner-breakdown" aria-label="Danh mục theo chủ sở hữu">
+          {[...owners,...(activeSavings.some(i=>!i.owner)?[":none:"]:[])].map(name=>{
+            const rows=activeSavings.filter(i=>(i.owner||":none:")===name)
+            const principal=rows.reduce((sum,i)=>sum+i.amount,0)
+            const value=rows.reduce((sum,i)=>sum+calculateCycleValueOnDate(i,today),0)
+            return <button key={name} onClick={()=>setOwner(name)}>
+              <span>{name===":none:"?"Chưa phân loại":name} · {rows.length} sổ ›</span>
+              <strong>{formatCurrency(value)}</strong>
+              <small>Gốc {formatCurrency(principal)}<br/>Lãi ròng {formatCurrency(value-principal)}</small>
+            </button>
+          })}
+        </section>}
+        {view==="Khoản gửi"&&!owner&&<Owners items={savings} save={next=>{saveGoalsNow.current=true;setSavings(next);setOwner("");setMessage("Đã áp dụng phân loại.")}}/>}
         {!depositFormOpen&&!savingsEditorOpen&&settlingId===null&&<button className="mm-add" aria-label="Thêm nhanh" onClick={openDepositForm}>＋</button>}
         <div hidden={view !== "Khoản gửi"}>
-          <SavingsList
+          <SavingsList key={owner}
             onAdd={openDepositForm}
             collapsedRates={collapsedRates}
             expandedHistoryId={expandedHistoryId}
@@ -2045,23 +2072,23 @@ export default function Home() {
             reminderCount={reminderCount}
             today={today}
           />
-          <MaturityCashflow
+          <MaturityCashflow key={owner}
             activeSavings={activeSavings}
             maturityAlerts={maturityAlerts}
-            monthlyInterestTarget={monthlyInterestTarget}
+            monthlyInterestTarget={owner?0:monthlyInterestTarget}
             today={today}
           />
         </div>
         <div hidden={view !== "Phân tích"}>
           {view==="Phân tích"&&<Outlook key={JSON.stringify([owner,exchangeSettings.krwToVndRate])} items={activeSavings} today={today} fx={exchangeSettings.krwToVndRate} save={value=>setExchangeSettings({...exchangeSettings,krwToVndRate:value,updatedAt:new Date().toISOString(),source:"actual"})}/>}
           {view==="Phân tích"&&<Monthly items={filtered} today={today}/>}
-          <SavingsOverview
+          <SavingsOverview key={owner}
             savings={filtered}
             summary={summary}
             today={today}
           />
         </div>
-        <details className="mm" hidden={view !== "Phân tích"}><summary>Kế hoạch thu nhập từ lãi</summary>
+        <details className="mm" hidden={view !== "Phân tích"||!!owner}><summary>Kế hoạch thu nhập từ lãi · Tất cả</summary>
           <InterestGoalPlanner
             currentMonthlyInterestEstimate={currentMonthlyInterestEstimate}
             currentPortfolio={currentPortfolio}
