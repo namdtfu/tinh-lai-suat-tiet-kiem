@@ -931,7 +931,7 @@ test("monthly budget rolls unused money forward and forecasts month end", () => 
   assert.equal(snapshot.forecastExpense, 387.5);
 });
 
-test("savings goals ignore legacy account links and count only selected savings and manual savings", () => {
+test("savings goals ignore legacy account links and ignore legacy manual amounts and count only linked deposits", () => {
   const goal = {
     id: "emergency",
     name: "Quỹ khẩn cấp",
@@ -950,9 +950,9 @@ test("savings goals ignore legacy account links and count only selected savings 
   );
 
   assert.equal(progress.savingsValue, 200_000);
-  assert.equal(progress.currentAmount, 250_000);
-  assert.equal(progress.percentage, 50);
-  assert.equal(progress.remaining, 250_000);
+  assert.equal(progress.currentAmount, 200_000);
+  assert.equal(progress.percentage, 40);
+  assert.equal(progress.remaining, 300_000);
   const legacy = { ...goal, currency: "KRW", targetAmount: 25_000, manualAmount: 2_500 };
   const converted = calculateFinancialGoalProgress(legacy, [
     { id: 101, currentValueVnd: 200_000 },
@@ -960,7 +960,7 @@ test("savings goals ignore legacy account links and count only selected savings 
   ], { krwToVndRate: 20 });
   assert.deepEqual(converted, progress);
   assert.equal(legacy.targetAmount, 25_000);
-  assert.equal(calculateFinancialGoalProgress(goal, [], {}).currentAmount, 50_000);
+  assert.equal(calculateFinancialGoalProgress(goal, [], {}).currentAmount, 0);
 });
 
 test("owner goals follow new deposits and ignore manual ids in automatic mode",async()=>{
@@ -991,11 +991,11 @@ test("saved contribution plans roll month-end deposits and preserve the active c
  const [goal]=normalizeFinancialGoals([{id:"abc",name:"Example",targetAmount:1000000,contributionPlan}])
  assert.deepEqual(goal.contributionPlan,contributionPlan)
  const item={amount:100000,interestRate:10,startDate:"2027-01-01",maturityDate:"2028-01-01",totalAmount:109500}
- const result=projectContributions("2027-12-24","2028-06-30",[item],0,contributionPlan)
+ const result=projectContributions("2027-12-24","2028-06-30",[item],contributionPlan)
  assert.equal(result.count,6)
  const roll=(p,d)=>p+Math.floor(p*.08*d/365)*.95
  assert.equal(Math.round(result.value),Math.round(roll(roll(109500,152),29)+[151,122,91,61,30,0].reduce((s,d)=>s+roll(100000,d),0)))
- assert.equal(projectContributions("2028-03-01","2028-03-30",[],0,contributionPlan).count,0)
+ assert.equal(projectContributions("2028-03-01","2028-03-30",[],contributionPlan).count,0)
 })
 
 test("a deposit can only fund one goal, including automatic rules and equal amounts",async()=>{

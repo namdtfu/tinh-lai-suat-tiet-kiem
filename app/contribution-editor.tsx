@@ -44,7 +44,7 @@ export default function ContributionEditor({
     annual <= 100;
   const plan = { monthly, annual, firstMonth };
   const projection = valid
-    ? projectContributions(today, deadline, deposits, goal.manualAmount, plan)
+    ? projectContributions(today, deadline, deposits, plan)
     : null;
   const gap = projection ? projection.value - goal.targetAmount : 0;
   return (

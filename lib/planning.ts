@@ -36,7 +36,6 @@ export type FinancialGoal = {
   goalOwner?: string;
   excludedSavingsIds?: number[];
   linkedSavingsIds: number[];
-  manualAmount: number;
   createdAt: string;
 };
 
@@ -62,7 +61,6 @@ export type NetWorthSnapshot = {
 
 export type FinancialGoalProgress = {
   currentAmount: number;
-  manualAmount: number;
   percentage: number;
   remaining: number;
   savingsValue: number;
@@ -125,7 +123,6 @@ export function normalizeFinancialGoals(value: unknown): FinancialGoal[] {
         ? candidate.name.trim().slice(0, 120)
         : "";
     const targetAmount = Number(candidate.targetAmount);
-    const manualAmount = Number(candidate.manualAmount);
     if (!id || !name || !Number.isFinite(targetAmount) || targetAmount <= 0) {
       return [];
     }
@@ -196,8 +193,6 @@ export function normalizeFinancialGoals(value: unknown): FinancialGoal[] {
           ? { autoOwner: candidate.autoOwner.trim().slice(0, 60) }
           : {}),
         linkedSavingsIds: [...new Set(linkedSavingsIds)],
-        manualAmount:
-          Number.isFinite(manualAmount) && manualAmount > 0 ? manualAmount : 0,
         createdAt:
           typeof candidate.createdAt === "string"
             ? candidate.createdAt.slice(0, 40)
@@ -263,7 +258,6 @@ export function goalInVnd(
     ...goal,
     currency: "VND",
     targetAmount: Math.max(1, toVnd(goal.targetAmount)),
-    manualAmount: toVnd(goal.manualAmount),
   };
 }
 
@@ -278,10 +272,9 @@ export function calculateFinancialGoalProgress(
     if (!matchesGoal(goal, item)) return sum;
     return sum + item.currentValueVnd;
   }, 0);
-  const currentAmount = savingsValue + goal.manualAmount;
+  const currentAmount = savingsValue;
   return {
     currentAmount,
-    manualAmount: goal.manualAmount,
     percentage: Math.min(
       100,
       Math.max(0, (currentAmount / goal.targetAmount) * 100),

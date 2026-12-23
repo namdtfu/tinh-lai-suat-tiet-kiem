@@ -169,7 +169,7 @@ function memoryStore() {
     removeItem: k => data.delete(k),
   };
 }
-const sampleGoal = {id:"one",name:"Gia đình",currency:"VND",type:"home",manualAmount:0,
+const sampleGoal = {id:"one",name:"Gia đình",currency:"VND",type:"home",
   linkedSavingsIds:[11,12],linkedAccountIds:[],targetAmount:50000000,createdAt:"2026-12-23T00:00:00Z"};
 
 test("reload before cloud write recovers the correct user's goals and linked deposits", () => {
@@ -228,4 +228,10 @@ test("cloud v8 protects plan and exclusion fields and still reads previous snaps
  assert.deepEqual(parseCloudAppState(JSON.parse(JSON.stringify(state))).financialGoals,[goal]);
  assert.deepEqual(parseCloudAppState({...state,schemaVersion:7,financialGoals:[sampleGoal]}).financialGoals,[sampleGoal]);
  assert.equal(parseCloudAppState({...state,schemaVersion:9}),null);
+});
+
+test("old cash entries cannot inflate goals after restore or cloud sync", () => {
+  const core = {...createCore(), financialGoals:[{...sampleGoal, manualAmount:123456}]};
+  assert.deepEqual(parseBackupPayload(createBackupPayload(core, [])).financialGoals,[sampleGoal]);
+  assert.deepEqual(parseCloudAppState(createCloudAppState(core, [])).financialGoals,[sampleGoal]);
 });

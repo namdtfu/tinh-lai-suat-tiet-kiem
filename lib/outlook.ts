@@ -109,7 +109,6 @@ export function projectContributions(
   today: string,
   deadline: string,
   items: SavingsItem[],
-  cash: number,
   plan: ContributionPlan,
 ) {
   const { monthly, annual, firstMonth } = plan;
@@ -128,8 +127,8 @@ export function projectContributions(
     }
     return amount;
   };
-  let value = cash;
-  let principal = cash;
+  let value = 0;
+  let principal = 0;
   for (const item of items) {
     principal += calculateAccruedInterest(item, today).totalAmount;
     if (item.termType === "open-ended" || item.maturityDate >= deadline)

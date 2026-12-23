@@ -65,7 +65,6 @@ export default function FinancialGoals({
   const [type, setType] = useState<FinancialGoalType>("emergency");
   const [targetAmount, setTargetAmount] = useState("");
   const [deadline, setDeadline] = useState("");
-  const [manualAmount, setManualAmount] = useState("");
   const [linkedSavingsIds, setLinkedSavingsIds] = useState<number[]>([]);
 
   const [query, setQuery] = useState("");
@@ -166,7 +165,6 @@ export default function FinancialGoals({
     setType("emergency");
     setTargetAmount("");
     setDeadline("");
-    setManualAmount("");
     setLinkedSavingsIds([]);
   }
 
@@ -183,9 +181,6 @@ export default function FinancialGoals({
     setType(goal.type);
     setTargetAmount(formatAmountInput(goal.targetAmount));
     setDeadline(goal.deadline ?? "");
-    setManualAmount(
-      goal.manualAmount ? formatAmountInput(goal.manualAmount) : "",
-    );
     setExcluded(goal.excludedSavingsIds || []);
     setManualOwner(ownerOfGoal(goal, savingsSources) || "");
     setLinkedSavingsIds(goal.linkedSavingsIds);
@@ -228,7 +223,6 @@ export default function FinancialGoals({
               !savingsSources.some((i) => i.id === id) ||
               pool.some((i) => i.id === id),
           ),
-      manualAmount: parseAmount(manualAmount),
       createdAt: existing?.createdAt ?? new Date().toISOString(),
     };
     if (linkConflict(nextGoal, goals, savingsSources)) {
@@ -344,17 +338,6 @@ export default function FinancialGoals({
                   aria-valuenow={Math.round(progress.percentage)}
                 >
                   <span style={{ width: `${progress.percentage}%` }} />
-                </div>
-                <div className={styles.sourceBreakdown}>
-                  <span>
-                    Khoản gửi <b>{formatCurrency(progress.savingsValue)}</b>
-                  </span>
-                  {progress.manualAmount > 0 && (
-                    <span>
-                      Tiết kiệm nhập thêm{" "}
-                      <b>{formatCurrency(progress.manualAmount)}</b>
-                    </span>
-                  )}
                 </div>
                 <footer>
                   <span>
@@ -491,17 +474,6 @@ export default function FinancialGoals({
                   type="date"
                   value={deadline}
                   onChange={(event) => setDeadline(event.target.value)}
-                />
-              </label>
-              <label className={styles.wide}>
-                Tiết kiệm ngoài các khoản gửi đã chọn (VND, không bắt buộc)
-                <input
-                  inputMode="numeric"
-                  value={manualAmount}
-                  onChange={(event) =>
-                    setManualAmount(formatAmountInput(event.target.value))
-                  }
-                  placeholder="0"
                 />
               </label>
             </div>
