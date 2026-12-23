@@ -5,18 +5,18 @@
   padding: 24px 24px 17px;
   overflow: hidden;
   background:
-    radial-gradient(circle at 90% 0%, rgba(30, 168, 120, 0.1), transparent 29%),
-    linear-gradient(145deg, #fbfffd, #f6fbf9);
-  border: 1px solid #d6e9e2;
+    radial-gradient(circle at 90% 0%, color-mix(in srgb, var(--brand) 10%, transparent), transparent 29%),
+    linear-gradient(145deg, var(--positive-soft), var(--positive-soft));
+  border: 1px solid var(--line);
   border-radius: 16px;
 }
 
 .savings-trend-card.decline {
   --trend-color: var(--red);
   background:
-    radial-gradient(circle at 90% 0%, rgba(214, 76, 92, 0.09), transparent 29%),
-    linear-gradient(145deg, #fffdfd, #fff8f9);
-  border-color: #edd7da;
+    radial-gradient(circle at 90% 0%, color-mix(in srgb, var(--red) 9%, transparent), transparent 29%),
+    linear-gradient(145deg, var(--danger-soft), var(--danger-soft));
+  border-color: var(--line);
 }
 
 .savings-trend-heading {
@@ -88,8 +88,8 @@
   align-items: center;
   gap: 4px;
   padding: 4px;
-  background: rgba(255, 255, 255, 0.76);
-  border: 1px solid #dce7e2;
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 10px;
 }
 
@@ -97,7 +97,7 @@
 .savings-trend-zoom button {
   min-height: 34px;
   padding: 0 11px;
-  color: #706a76;
+  color: var(--muted);
   background: transparent;
   border: 0;
   border-radius: 7px;
@@ -108,20 +108,20 @@
 
 .savings-trend-ranges button:hover,
 .savings-trend-zoom button:hover:not(:disabled) {
-  color: #176f52;
-  background: #e8f5ef;
+  color: var(--mint);
+  background: var(--positive-soft);
 }
 
 .savings-trend-ranges button.active {
   color: #fff;
-  background: var(--trend-color);
-  box-shadow: 0 5px 12px rgba(19, 123, 87, 0.2);
+  background: var(--brand);
+  box-shadow: 0 5px 12px color-mix(in srgb, var(--brand) 20%, transparent);
 }
 
 .savings-trend-ranges button:focus-visible,
 .savings-trend-zoom button:focus-visible,
 .savings-trend-navigator input:focus-visible {
-  outline: 3px solid rgba(111, 75, 216, 0.2);
+  outline: 3px solid color-mix(in srgb, var(--brand) 20%, transparent);
   outline-offset: 1px;
 }
 
@@ -132,13 +132,13 @@
 }
 
 .savings-trend-zoom button:disabled {
-  color: #b8b3bb;
+  color: var(--champagne);
   cursor: not-allowed;
 }
 
 .savings-trend-zoom > span {
   min-width: 64px;
-  color: #6f6875;
+  color: var(--muted);
   font-size: 0.66rem;
   font-weight: 750;
   text-align: center;
@@ -159,14 +159,14 @@
 }
 
 .savings-trend-grid line {
-  stroke: #e6e8e7;
+  stroke: var(--line);
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
 }
 
 .savings-trend-grid text,
 .savings-trend-month {
-  fill: #89858f;
+  fill: var(--muted);
   font-size: 10px;
   font-weight: 650;
 }
@@ -218,13 +218,13 @@
 }
 
 .savings-trend-point:focus-visible .savings-trend-dot {
-  stroke: var(--violet-deep);
+  stroke: var(--accent);
   stroke-width: 4;
 }
 
 .savings-trend-tooltip rect {
-  fill: #2d2736;
-  filter: drop-shadow(0 7px 14px rgba(31, 24, 41, 0.18));
+  fill: #30251a;
+  filter: drop-shadow(0 7px 14px color-mix(in srgb, var(--brand) 18%, transparent));
 }
 
 .savings-trend-tooltip text {
@@ -243,7 +243,7 @@
 }
 
 .savings-trend-tooltip .tooltip-change {
-  fill: #d8d3de;
+  fill: var(--champagne);
   font-size: 9px;
 }
 
@@ -257,8 +257,8 @@
   gap: 8px;
   padding: 11px 13px;
   color: var(--muted);
-  background: rgba(255, 255, 255, 0.88);
-  border: 1px dashed #d8d3dc;
+  background: var(--surface);
+  border: 1px dashed var(--line);
   border-radius: 10px;
   transform: translate(-50%, -50%);
   text-align: center;
@@ -266,7 +266,7 @@
 }
 
 .savings-trend-empty > span {
-  color: var(--violet);
+  color: var(--accent);
   font-size: 1.15rem;
 }
 
@@ -277,9 +277,9 @@
   gap: 10px;
   margin: 2px 0 14px;
   padding: 9px 12px;
-  color: #817b86;
-  background: rgba(255, 255, 255, 0.68);
-  border: 1px solid #e0e8e4;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 10px;
   font-size: 0.64rem;
   font-weight: 700;
@@ -323,13 +323,13 @@
   grid-template-columns: 0.9fr 1.15fr 1.15fr 1.45fr;
   gap: 0;
   padding-top: 14px;
-  border-top: 1px solid #e2e8e5;
+  border-top: 1px solid var(--line);
 }
 
 .savings-trend-detail > div {
   min-width: 0;
   padding: 2px 16px;
-  border-left: 1px solid #e2e8e5;
+  border-left: 1px solid var(--line);
 }
 
 .savings-trend-detail > div:first-child {
@@ -365,13 +365,13 @@
 
 .savings-trend-detail small {
   margin-top: 2px;
-  color: #8c8792;
+  color: var(--muted);
   font-size: 0.62rem;
 }
 
 .savings-trend-note {
   margin-top: 13px;
-  color: #8b8790;
+  color: var(--muted);
   font-size: 0.68rem;
 }
 
@@ -409,8 +409,8 @@
 
 .cashflow-period-toggle button.active {
   color: #fff;
-  background: var(--violet);
-  box-shadow: 0 5px 12px rgba(77, 45, 165, 0.18);
+  background: var(--brand);
+  box-shadow: 0 5px 12px color-mix(in srgb, var(--brand) 18%, transparent);
 }
 
 .cashflow-overview {
@@ -423,7 +423,7 @@
 .cashflow-overview article {
   min-width: 0;
   padding: 18px 20px;
-  background: #faf9fc;
+  background: var(--surface-soft);
   border: 1px solid var(--line);
   border-radius: 13px;
 }
@@ -449,7 +449,7 @@
 
 .cashflow-overview small {
   margin-top: 4px;
-  color: #918a98;
+  color: var(--muted);
   font-size: 0.68rem;
 }
 
@@ -466,8 +466,8 @@
   align-items: center;
   gap: 11px;
   padding: 12px 14px;
-  color: #5d5665;
-  background: #fff;
+  color: var(--muted);
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 11px;
 }
@@ -478,33 +478,33 @@
   height: 31px;
   flex: 0 0 auto;
   place-items: center;
-  color: var(--violet);
-  background: var(--violet-pale);
+  color: var(--accent);
+  background: var(--tint);
   border-radius: 9px;
   font-size: 0.72rem;
   font-weight: 800;
 }
 
 .maturity-alerts article.urgent {
-  color: #9c3344;
-  background: #fff7f8;
-  border-color: #f0cbd1;
+  color: var(--red);
+  background: var(--danger-soft);
+  border-color: var(--line);
 }
 
 .maturity-alerts article.urgent .alert-symbol {
   color: #fff;
-  background: var(--red);
+  background: var(--danger-solid);
 }
 
 .maturity-alerts article.soon {
-  color: #765719;
-  background: #fffaf0;
-  border-color: #eeddb4;
+  color: var(--accent);
+  background: var(--surface-soft);
+  border-color: var(--line);
 }
 
 .maturity-alerts article.soon .alert-symbol {
   color: #fff;
-  background: #c78b21;
+  background: #935007;
 }
 
 .maturity-alerts strong,
@@ -524,7 +524,7 @@
 
 .cashflow-chart-card {
   padding: 23px 23px 18px;
-  background: #fbfafc;
+  background: var(--surface-soft);
   border: 1px solid var(--line);
   border-radius: 16px;
 }
@@ -570,18 +570,18 @@
 
 .principal-swatch,
 .cashflow-principal-bar {
-  background: linear-gradient(180deg, #7959d4, #5c39b7);
+  background: linear-gradient(180deg, var(--brand-alt), var(--brand));
 }
 
 .interest-swatch,
 .cashflow-interest-bar {
-  background: linear-gradient(180deg, #58d1a5, #1da777);
+  background: linear-gradient(180deg, var(--positive-solid), var(--positive-solid));
 }
 
 .cashflow-chart-scroll {
   overflow-x: auto;
   overscroll-behavior-inline: contain;
-  scrollbar-color: #c9bfd9 transparent;
+  scrollbar-color: var(--tint) transparent;
   scrollbar-width: thin;
 }
 
@@ -610,21 +610,21 @@
 
 .cashflow-bar:hover,
 .cashflow-bar.selected {
-  background: #f1ecfb;
-  border-color: #ddd2f4;
+  background: var(--surface-soft);
+  border-color: var(--line);
 }
 .cashflow-bar.meets-goal .cashflow-bar-stack {
   box-shadow: 0 0 0 2px var(--mint);
 }
 
 .cashflow-bar:focus-visible {
-  outline: 3px solid rgba(111, 75, 216, 0.22);
+  outline: 3px solid color-mix(in srgb, var(--brand) 22%, transparent);
   outline-offset: 1px;
 }
 
 .cashflow-bar-value {
   align-self: end;
-  color: #746c7c;
+  color: var(--muted);
   font-size: 0.61rem;
   font-weight: 750;
   white-space: nowrap;
@@ -639,7 +639,7 @@
   flex-direction: column;
   justify-content: flex-end;
   overflow: hidden;
-  background: #ebe7ef;
+  background: var(--tint);
   border-radius: 6px 6px 3px 3px;
 }
 
@@ -651,7 +651,7 @@
 
 .cashflow-month-label {
   align-self: center;
-  color: #7f7787;
+  color: var(--muted);
   font-size: 0.64rem;
   font-weight: 700;
   line-height: 1.15;
@@ -661,12 +661,12 @@
   margin-top: 13px;
   padding-top: 12px;
   color: var(--muted);
-  border-top: 1px dashed #ddd6e6;
+  border-top: 1px dashed var(--line);
   font-size: 0.72rem;
 }
 
 .cashflow-goal-note strong {
-  color: #177858;
+  color: var(--mint);
 }
 
 .cashflow-detail-grid {
@@ -684,7 +684,7 @@
 }
 
 .cashflow-month-detail {
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--line);
 }
 
@@ -696,7 +696,7 @@
 
 .cashflow-detail-header span,
 .ladder-card-heading > div > span {
-  color: var(--violet);
+  color: var(--accent);
   font-size: 0.65rem;
   font-weight: 800;
   letter-spacing: 0.13em;
@@ -718,16 +718,16 @@
 
 .cashflow-detail-meta > strong {
   padding: 7px 10px;
-  color: var(--violet-deep);
-  background: var(--violet-pale);
+  color: var(--accent);
+  background: var(--tint);
   border-radius: 999px;
   font-size: 0.7rem;
 }
 
 .cashflow-goal-badge {
   padding: 5px 8px;
-  color: #17684d;
-  background: #e6f7f0;
+  color: var(--mint);
+  background: var(--positive-soft);
   border-radius: 999px;
   font-size: 0.62rem;
   font-weight: 750;
@@ -745,8 +745,8 @@
   justify-content: space-between;
   gap: 18px;
   padding: 13px 14px;
-  background: #faf9fc;
-  border: 1px solid #ece7f1;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
   border-radius: 11px;
 }
 
@@ -756,7 +756,7 @@
 }
 
 .cashflow-item-date {
-  color: var(--violet);
+  color: var(--accent);
   font-size: 0.65rem;
   font-weight: 800;
 }
@@ -787,7 +787,7 @@
 }
 
 .cashflow-item-values strong {
-  color: var(--violet-deep);
+  color: var(--accent);
   font-size: 0.82rem;
   white-space: nowrap;
 }
@@ -800,24 +800,24 @@
   flex-direction: column;
   gap: 8px;
   color: var(--muted);
-  background: #faf9fc;
-  border: 1px dashed #dcd5e5;
+  background: var(--surface-soft);
+  border: 1px dashed var(--line);
   border-radius: 11px;
   text-align: center;
   font-size: 0.78rem;
 }
 
 .cashflow-detail-empty > span {
-  color: #a898bd;
+  color: var(--muted);
   font-size: 1.4rem;
 }
 
 .ladder-card {
   color: #fff;
   background:
-    radial-gradient(circle at 90% 0%, rgba(113, 230, 181, 0.18), transparent 32%),
-    linear-gradient(145deg, #4f2f9f, #6947c3);
-  box-shadow: 0 14px 30px rgba(77, 45, 165, 0.16);
+    radial-gradient(circle at 90% 0%, color-mix(in srgb, var(--brand) 18%, transparent), transparent 32%),
+    linear-gradient(145deg, var(--hero-start), var(--brand));
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--brand) 16%, transparent);
 }
 
 .ladder-card-heading {
@@ -836,7 +836,7 @@
 }
 
 .ladder-card-heading > div > span {
-  color: #cfc2f5;
+  color: var(--champagne);
 }
 
 .ladder-card > p {

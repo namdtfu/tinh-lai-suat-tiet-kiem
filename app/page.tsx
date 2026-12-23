@@ -1,5 +1,7 @@
 "use client";
 
+import Appearance from "./appearance";
+
 import {
   ChangeEvent,
   FormEvent,
@@ -1564,6 +1566,7 @@ export default function Home() {
       <main className="auth-shell">
         <section className="auth-card">
           <span className="auth-kicker">SỔ TIẾT KIỆM CÁ NHÂN</span>
+          <Appearance />
           <span className="auth-mark" aria-hidden="true">₫</span>
           <h1>Đăng nhập vào dữ liệu của bạn</h1>
           <p>
@@ -1712,12 +1715,13 @@ export default function Home() {
       <header className={`hero${activeWorkspace === "goals" ? " goals-hero" : ""}`}>
         <h1 className="brand">
           <svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true">
-            <rect width="36" height="36" rx="11" fill="#6741ca"/>
+            <rect width="36" height="36" rx="11" fill="var(--brand)"/>
             <path d="M8 24V12L18 22L28 12V24" stroke="white" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-            <circle cx="18" cy="11" r="3" fill="#b9f5dc"/>
+            <circle cx="18" cy="11" r="3" fill="var(--gold)"/>
           </svg>
           MoneyMind
         </h1>
+        <Appearance />
         {authStatus === "signed-in" && cloudSession ? (
           <div className="account-pill">
             <div>

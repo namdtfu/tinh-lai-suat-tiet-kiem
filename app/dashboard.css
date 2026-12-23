@@ -1,63 +1,63 @@
-body {background:#f3f4fa;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-.app-container {border:1px solid #e6e6f0;box-shadow:0 12px 50px #3325500c;border-radius:22px}
-.hero,.hero.goals-hero {background:white;color:var(--ink);padding:18px 32px;align-items:center;gap:12px;flex-direction:row}
+body {background:var(--canvas);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.app-container {border:1px solid var(--line);box-shadow:0 12px 50px #3325500c;border-radius:22px}
+.hero,.hero.goals-hero {background:var(--surface);color:var(--ink);padding:18px 32px;align-items:center;gap:12px;flex-direction:row}
 .hero::before,.hero::after,.step-badge {display:none}
-.hero h1.brand {display:flex;align-items:center;gap:10px;margin:0;font-size:1.36rem;letter-spacing:-.04em;color:#251947}
-.hero :is(.account-pill,.privacy-pill) {background:none;border:none;color:#51546b;padding:0;width:auto}
-.hero .account-pill small {color:#646477;font-size:.76rem}
-.hero .account-pill button {background:#f4f3fa;color:#493e66;padding:8px 12px;border-radius:9px}
-.hero .account-pill button:hover {background:#e9e5fc}
-.workspace-switcher {background:white;border-block:1px solid #ebeaf1;padding:0 30px;display:flex;gap:18px}
-.workspace-switcher button {color:#656276;border-radius:0;border-bottom:3px solid transparent;padding:0 12px;min-height:50px;font-size:.94rem}
+.hero h1.brand {display:flex;align-items:center;gap:10px;margin:0;font-size:1.36rem;letter-spacing:-.04em;color:var(--accent)}
+.hero :is(.account-pill,.privacy-pill) {background:none;border:none;color:var(--muted);padding:0;width:auto}
+.hero .account-pill small {color:var(--muted);font-size:.76rem}
+.hero .account-pill button {background:var(--surface-soft);color:var(--muted);padding:8px 12px;border-radius:9px}
+.hero .account-pill button:hover {background:var(--surface-soft)}
+.workspace-switcher {background:var(--surface);border-block:1px solid var(--line);padding:0 30px;display:flex;gap:18px}
+.workspace-switcher button {color:var(--muted);border-radius:0;border-bottom:3px solid transparent;padding:0 12px;min-height:50px;font-size:.94rem}
 .workspace-switcher button span {color:inherit;background:none;width:auto}
-.workspace-switcher button:hover,.workspace-switcher button.active {background:none;color:#6136c6;box-shadow:none;border-color:currentColor}
-.savings-command-bar {margin:24px 32px 12px;padding:28px 32px;border-radius:20px;display:grid;grid-template-columns:1fr auto auto;align-items:center;color:white;gap:32px;border:0;
-background:repeating-radial-gradient(ellipse 290px 230px at 95% 225%,transparent 0 11px,#ffffff12 12px 13px),linear-gradient(110deg,#342065,#5933ab 58%,#7452d6)}
-.savings-command-bar .balance strong {color:white;line-height:1.25;font-size:clamp(1.6rem,2.5vw,2.2rem);letter-spacing:-.035em}
-.savings-command-bar div span {font-size:.87rem;color:#ede8ff}
+.workspace-switcher button:hover,.workspace-switcher button.active {background:none;color:var(--accent);box-shadow:none;border-color:currentColor}
+.savings-command-bar {margin:24px 32px 12px;padding:28px 32px;border-radius:20px;display:grid;grid-template-columns:1fr auto auto;align-items:center;color:#fff;gap:32px;border:0;
+background:repeating-radial-gradient(ellipse 290px 230px at 95% 225%,transparent 0 11px,#ffffff12 12px 13px),linear-gradient(110deg,var(--hero-start),var(--brand) 58%,var(--hero-end))}
+.savings-command-bar .balance strong {color:#fff;line-height:1.25;font-size:clamp(1.6rem,2.5vw,2.2rem);letter-spacing:-.035em}
+.savings-command-bar div span {font-size:.87rem;color:var(--champagne)}
 .savings-command-bar .earnings {grid-template-columns:repeat(2,auto);gap:28px}
 .earnings div {display:grid;gap:5px}
-.earnings b {font-size:1.08rem;color:#b9ffde}
-.savings-command-bar > button {background:white;color:#432184;box-shadow:0 4px 16px #21085325}
+.earnings b {font-size:1.08rem;color:var(--champagne)}
+.savings-command-bar > button {background:var(--surface);color:var(--accent);box-shadow:0 4px 16px #21085325}
 .book-nav {display:flex;gap:20px;margin:0 32px;border-bottom:1px solid var(--line)}
-.book-nav button {position:relative;background:none;color:#666078;font-size:.94rem;font-weight:650;padding:14px 6px;border:0;border-bottom:3px solid transparent}
-.book-nav button:is([aria-pressed=true],:hover) {color:var(--violet-deep);border-color:var(--violet)}
-.book-nav sup {color:#b63429;background:#ffede5;padding:2px 5px;border-radius:20px;margin-left:4px}
-.list-section {padding:22px 32px 36px;background:white}
+.book-nav button {position:relative;background:none;color:var(--muted);font-size:.94rem;font-weight:650;padding:14px 6px;border:0;border-bottom:3px solid transparent}
+.book-nav button:is([aria-pressed=true],:hover) {color:var(--accent);border-color:var(--accent)}
+.book-nav sup {color:var(--red);background:var(--surface-soft);padding:2px 5px;border-radius:20px;margin-left:4px}
+.list-section {padding:22px 32px 36px;background:var(--surface)}
 .list-section .section-heading {display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;margin:0 0 16px}
 .list-section .section-kicker {display:none}
 .list-section h2 {font-size:1.22rem;margin:0}
 .book-tools {display:grid;grid-template-columns:1fr auto auto;gap:10px}
-.book-search,.book-tools select {border:1px solid #dddcea;background:#fafafd;border-radius:12px;min-width:0;min-height:46px;font-size:.9rem;color:#443e58;padding:0 14px}
-.book-search {display:flex;align-items:center;gap:10px;color:#756995}
+.book-search,.book-tools select {border:1px solid var(--line);background:var(--surface-soft);border-radius:12px;min-width:0;min-height:46px;font-size:.9rem;color:var(--ink);padding:0 14px}
+.book-search {display:flex;align-items:center;gap:10px;color:var(--muted)}
 .book-search input {width:100%;background:none;border:0;outline:0;color:var(--ink);min-width:0;padding:0;height:42px}
-.book-search:focus-within,.book-tools select:focus {outline:2px solid var(--violet)}
+.book-search:focus-within,.book-tools select:focus {outline:2px solid var(--accent)}
 .book-results {display:flex;justify-content:space-between;align-items:center;font-size:.88rem}
-.book-results button {color:var(--violet-deep);padding:8px;font-weight:650}
+.book-results button {color:var(--accent);padding:8px;font-weight:650}
 .savings-group {box-shadow:none}
-.group-header {background:#f5f3fc;color:#35295a;padding:14px 20px}
-.group-title p,.group-summary span {color:#665d79}
+.group-header {background:var(--surface-soft);color:var(--accent);padding:14px 20px}
+.group-title p,.group-summary span {color:var(--muted)}
 .group-summary {gap:28px}
-.rate-orb,.btn-toggle {background:#e8e1fd;color:#5732b6}
+.rate-orb,.btn-toggle {background:var(--tint);color:var(--accent)}
 .btn-toggle[hidden] {display:none}
-.savings-item.collapsed:hover {background:#fafaff}
+.savings-item.collapsed:hover {background:var(--surface-soft)}
 .deposit-title {display:block;font-size:.96rem;line-height:1.35;overflow-wrap:anywhere}
 .collapsed .item-name-input[hidden] {display:none}
 .savings-page-status.status-message {margin:12px 32px}
 .group-title h3,.list-section h2 {font-weight:700}
 .book-tools select {cursor:pointer}
-.book-nav button:focus-visible,.workspace-switcher button:focus-visible {outline:2px solid var(--violet)}
+.book-nav button:focus-visible,.workspace-switcher button:focus-visible {outline:2px solid var(--accent)}
 .savings-page-shell.savings-side-editor-open .savings-command-bar {grid-template-columns:1fr auto;gap:14px}
 .savings-side-editor-open .earnings {grid-column:1/-1;grid-row:2}
 .savings-side-editor-open .book-tools {grid-template-columns:1fr 1fr}
 .savings-side-editor-open .book-search {grid-column:1/-1}
 .savings-side-editor-open .savings-item-header {flex-wrap:wrap}
 .savings-side-editor-open .group-summary {gap:8px}
-.term-caption {display:block;font-size:.78rem;color:#716982}
-.collapsed .item-compact-metric span,.collapsed .item-amount span {color:#756c82;letter-spacing:0;text-transform:none;font-size:.78rem}
-.collapsed .item-compact-profit strong {color:#10785a}
+.term-caption {display:block;font-size:.78rem;color:var(--muted)}
+.collapsed .item-compact-metric span,.collapsed .item-amount span {color:var(--muted);letter-spacing:0;text-transform:none;font-size:.78rem}
+.collapsed .item-compact-profit strong {color:var(--mint)}
 .collapsed .item-compact-metric,.collapsed .item-amount {min-width:150px}
-.rate-manager summary {cursor:pointer;color:var(--violet-deep);font-weight:650;font-size:.9rem}
+.rate-manager summary {cursor:pointer;color:var(--accent);font-weight:650;font-size:.9rem}
 .rate-manager[open] summary {margin-bottom:12px}
 @media(max-width:1000px){
  .savings-command-bar {grid-template-columns:1fr auto;gap:16px;padding:22px}

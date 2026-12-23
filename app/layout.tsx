@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import "./globals.css";
 import "./dashboard.css";
+import "./theme.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const title = "MoneyMind – Tiết kiệm và Mục tiêu";
@@ -51,7 +52,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi">
+    <html lang="vi" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `(function(){
+          try {
+            var p=JSON.parse(localStorage.getItem("moneymind.appearance.v1")||"{}");
+            var dark=p.mode==="dark"||(p.mode!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);
+            var r=document.documentElement, s=dark?"dark":"light";
+            r.dataset.scheme=s;
+            r.dataset.palette=["fortune","imperial","luxury"].includes(p[s])?p[s]:(dark?"luxury":"fortune");
+          } catch(e) {}
+        })();` }} />
+      </head>
       <body>{children}</body>
     </html>
   );

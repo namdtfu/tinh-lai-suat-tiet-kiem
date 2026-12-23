@@ -1,0 +1,140 @@
+:root {
+  color-scheme:light;
+  --gold:#D4AF37;
+  --champagne:#E8D4A2;
+  --amber:#D97706;
+  --brand:#5C3D2E;
+  --brand-alt:#79502e;
+  --hero-start:#3B281C;
+  --hero-end:#77502e;
+  --canvas:#FAF6ED;
+  --surface:#fff;
+  --surface-soft:#fcf9f2;
+  --line:#e7decd;
+  --ink:#3B281C;
+  --muted:#715e50;
+  --accent:#805606;
+  --tint:#f6edd7;
+  --red:#b91c30;
+  --mint:#15803D;
+  --positive-solid:#147341;
+  --danger-solid:#b51c32;
+  --positive-soft:#edf8ef;
+  --danger-soft:#fff0f1;
+  --shadow:0 22px 65px #3827171c;
+}
+:root[data-palette="imperial"] {
+  --canvas:#FFF9F0;
+  --surface-soft:#fff9f5;
+  --brand:#800020;
+  --brand-alt:#99263b;
+  --hero-start:#650D20;
+  --hero-end:#95243b;
+  --ink:#451825;
+  --accent:#800020;
+  --muted:#75555d;
+  --line:#ead8d5;
+  --tint:#f9e9e6;
+}
+:root[data-palette="luxury"] {
+  --brand:#30251A;
+  --brand-alt:#574128;
+  --hero-start:#1A1510;
+  --hero-end:#49341e;
+  --champagne:#F6D87D;
+  --ink:#1A1510;
+  --canvas:#f3efe7;
+  --accent:#715113;
+  --tint:#f2e8ce;
+}
+:root[data-scheme="dark"] {
+  color-scheme:dark;
+  --canvas:#21160f;
+  --surface:#34241c;
+  --surface-soft:#3d2b20;
+  --ink:#FAF6ED;
+  --muted:#d9c6b0;
+  --line:#614a38;
+  --tint:#4c3526;
+  --accent:#F6D87D;
+  --red:#ff9caa;
+  --mint:#85dfaa;
+  --positive-soft:#1e392d;
+  --danger-soft:#49252b;
+  --shadow:0 22px 65px #0004;
+}
+:root[data-scheme="dark"][data-palette="imperial"] {
+  --canvas:#1e1014;
+  --surface:#30191f;
+  --surface-soft:#3c2028;
+  --line:#62323f;
+  --muted:#e0bdc3;
+  --tint:#531f2d;
+}
+:root[data-scheme="dark"][data-palette="luxury"] {
+  --canvas:#1A1510;
+  --surface:#251e17;
+  --surface-soft:#30251A;
+  --line:#54452f;
+  --tint:#40321d;
+  --muted:#d1bfa0;
+  --hero-end:#43321a;
+}
+html {background:var(--canvas);accent-color:var(--accent)}
+::selection {background:var(--gold);color:#1a1510}
+:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+button,input,select {color:inherit}
+input::placeholder {color:var(--muted);opacity:.9}
+.hero h1.brand {color:var(--ink)}
+.hero .theme-open {margin-right:auto}
+.auth-card .theme-open {margin:0 auto 16px}
+.theme-open,.theme-dialog button {
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  border:1px solid var(--line);background:var(--surface-soft);color:var(--ink);
+  font-size:.85rem;font-weight:650;border-radius:11px;padding:9px 13px;min-height:40px;
+}
+.theme-open svg {color:var(--accent)}
+.theme-open:hover,.theme-dialog button:hover,.hero .account-pill button:hover {background:var(--tint)}
+.savings-command-bar {border:1px solid #d4af3744}
+.savings-command-bar > button,.theme-bottom button:last-child {
+  background:linear-gradient(115deg,#f6d87d,var(--gold));color:#291c0e;border-color:var(--gold)
+}
+.savings-command-bar > button:hover,.theme-bottom button:last-child:hover {background:#f6d87d}
+.earnings b {color:#f6d87d}
+.savings-command-bar div span {color:#fff2cf}
+.workspace-switcher button.active,.book-nav button[aria-pressed=true] {border-color:var(--gold)}
+.group-header {background:var(--surface-soft);border-bottom:1px solid var(--line)}
+.group-header .rate-orb {background:var(--tint);color:var(--accent)}
+:root[data-scheme="dark"] :is(.btn-primary,.auth-mark,.savings-command-bar,.btn-secondary) {border:1px solid #a67c19}
+:root[data-scheme="dark"] .btn-primary {background:var(--gold);color:#1a1510}
+.theme-dialog {
+  margin:auto;padding:0;width:min(420px,calc(100vw - 28px));max-height:90dvh;
+  background:var(--surface);color:var(--ink);border-radius:22px;
+  border:1px solid var(--line);box-shadow:0 25px 90px #0004;text-align:left;
+}
+.theme-dialog::backdrop {background:#160e0980;backdrop-filter:blur(4px)}
+.theme-content {display:grid;gap:20px;padding:24px}
+.theme-heading,.theme-bottom {display:flex;justify-content:space-between;align-items:center}
+.theme-heading h2 {font-size:1.4rem;font-weight:750;letter-spacing:-.03em;color:var(--ink);margin:0}
+.theme-heading button {width:40px;font-size:1.4rem;line-height:1;padding:0;border-radius:50%}
+.theme-dialog fieldset {border:0;min-width:0}
+.theme-dialog legend {margin-bottom:8px;font-size:.87rem;font-weight:650}
+.mode-options {display:grid;grid-template-columns:1.2fr 1fr 1fr;background:var(--surface-soft);padding:4px;border-radius:13px;border:1px solid var(--line)}
+.mode-options button {border:none;padding:8px 4px}
+.mode-options button[aria-pressed=true] {background:var(--gold);color:#291c0e;box-shadow:0 2px 6px #0002}
+.theme-dialog .theme-choice {display:grid;grid-template-columns:auto 1fr 18px;width:100%;text-align:left;padding:14px 12px;background:var(--surface)}
+.theme-choice + .theme-choice {margin-top:8px}
+.theme-choice span:last-child {color:var(--accent);font-weight:800;text-align:center}
+.theme-choice[aria-pressed=true],.theme-choice:hover {background:var(--tint);border-color:var(--gold)}
+.chips {display:flex;padding-left:6px}
+.chips i {width:22px;height:22px;border:1px solid #92704955;box-shadow:0 0 0 1px var(--surface);border-radius:50%;margin-left:-6px}
+.theme-content p[role=status] {font-size:.82rem;color:var(--muted);margin:0;line-height:1.55}
+.theme-bottom button:last-child {padding-inline:26px}
+@media(max-width:760px) {
+  .hero .theme-open {margin:0 0 0 auto}
+  .hero .privacy-pill {width:100%}
+  .theme-content {padding:17px;gap:16px}
+}
+:root[data-scheme="dark"] .savings-trend-ranges button.active {color:#291c0e;background:var(--gold)}
+:root[data-scheme="dark"] .hero .account-pill button:hover {color:var(--ink)}
+:root[data-scheme="dark"] .sync-dot.connected {background:var(--mint)}

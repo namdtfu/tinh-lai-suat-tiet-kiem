@@ -465,3 +465,28 @@ test("includes an interactive maturity cashflow and ladder view", async () => {
   assert.match(page, /Thang đáo hạn/);
   assert.match(page, /\{\[3, 6, 9, 12\]\.map/);
 });
+
+test("appearance defaults follow the device and respect separate saved palettes", async () => {
+  const { runInNewContext } = await import("node:vm");
+  const layout = await readFile(new URL("../app/layout.tsx", import.meta.url), "utf8");
+  const script = layout.match(/__html: `([\s\S]+?)`/)[1];
+  const load = (dark, prefs) => {
+    const dataset = {};
+    runInNewContext(script, {
+      document: { documentElement: { dataset } },
+      matchMedia: () => ({ matches: dark }),
+      localStorage: { getItem: () => JSON.stringify(prefs) },
+    });
+    return dataset;
+  };
+  assert.deepEqual(load(false), { scheme: "light", palette: "fortune" });
+  assert.deepEqual(load(true), { scheme: "dark", palette: "luxury" });
+  for (const mode of ["light", "dark"]) {
+    for (const palette of ["fortune", "imperial", "luxury"]) {
+      assert.deepEqual(load(mode === "light", { mode, [mode]: palette }), { scheme: mode, palette });
+    }
+  }
+  const prefs = { mode: "system", light: "imperial", dark: "fortune" };
+  assert.equal(load(true, prefs).palette, "fortune");
+  assert.equal(load(false, prefs).palette, "imperial");
+});
