@@ -962,3 +962,24 @@ test("savings goals ignore legacy account links and count only selected savings 
   assert.equal(legacy.targetAmount, 25_000);
   assert.equal(calculateFinancialGoalProgress(goal, [], {}).currentAmount, 50_000);
 });
+
+test("owner goals follow new deposits and ignore manual ids in automatic mode",async()=>{
+ const {normalizeFinancialGoals,calculateFinancialGoalProgress}=await import("../lib/planning.ts")
+ const [goal]=normalizeFinancialGoals([{id:"1",name:"Home",currency:"VND",targetAmount:500,autoOwner:"An",linkedSavingsIds:[2]}])
+ const sources=[{id:1,owner:"An",currentValueVnd:100},{id:2,owner:"Anh",currentValueVnd:400}]
+ assert.equal(calculateFinancialGoalProgress(goal,sources,{}).currentAmount,100)
+ sources.push({id:3,owner:"An",currentValueVnd:200})
+ assert.equal(calculateFinancialGoalProgress(goal,sources,{}).currentAmount,300)
+})
+test("projections respect month ends, zero rates and maturity",async()=>{
+ const {goalPlan,forecast,atDate,reminders}=await import("../lib/outlook.ts")
+ assert.equal(forecast(100,10,0,3).value,130)
+ const result=goalPlan("2027-01-31","2027-02-28",100,120,20,0)
+ assert.equal(result.required,20)
+ assert.equal(result.date,"2027-02-28")
+ const items=[{id:1,name:"Secret",startDate:"2026-01-01",maturityDate:"2027-01-01",amount:1000,totalAmount:1095,interestRate:10}]
+ assert.equal(atDate(items,"2028-01-01",0),1095)
+ assert.equal(atDate(items,"2028-01-01",10),1095*1.095)
+ assert.match(reminders(items,3),/TRIGGER:-P3D/)
+ assert.doesNotMatch(reminders(items,3),/Secret/)
+})

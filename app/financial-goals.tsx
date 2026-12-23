@@ -1,5 +1,6 @@
 "use client";
 
+import {Plan} from "./outlook";
 import { FormEvent, useMemo, useState } from "react";
 import { formatAmountInput, formatCurrency, formatDate, parseAmount } from "@/lib/savings";
 import {
@@ -56,7 +57,9 @@ export default function FinancialGoals({
   const [query, setQuery] = useState("");
   const [onlySelected, setOnlySelected] = useState(false);
   const [exactName, setExactName] = useState("");
-  const selected = new Set(linkedSavingsIds);
+  const [autoOwner,setOwner]=useState("")
+  const owners=Array.from(new Set([...savingsSources.map(i=>i.owner),autoOwner].filter(Boolean)))
+  const selected = new Set(autoOwner?savingsSources.filter(i=>i.owner===autoOwner).map(i=>i.id):linkedSavingsIds);
   const chosen = savingsSources.filter(item => selected.has(item.id));
   const total = chosen.reduce((sum, item) => sum + item.currentValueVnd, 0);
   const groups = new Map<string, {name: string; count: number}>();
@@ -95,12 +98,12 @@ export default function FinancialGoals({
   ).length;
   const activeIds = new Set(savingsSources.map((source) => source.id));
   const linkedSourceCount = new Set(
-    goals.flatMap((goal) => goal.linkedSavingsIds.filter((id) => activeIds.has(id))),
+    goals.flatMap((goal) => goal.autoOwner?savingsSources.filter(i=>i.owner===goal.autoOwner).map(i=>i.id):goal.linkedSavingsIds.filter((id) => activeIds.has(id))),
   ).size;
 
   function resetForm() {
     clearSearch();
-    setEditingId("");
+    setEditingId("");setOwner("");
     setName("");
     setType("emergency");
     setTargetAmount("");
@@ -116,7 +119,7 @@ export default function FinancialGoals({
 
   function editGoal(goal: FinancialGoal) {
     clearSearch();
-    setEditingId(goal.id);
+    setEditingId(goal.id);setOwner(goal.autoOwner||"");
     setName(goal.name);
     setType(goal.type);
     setTargetAmount(formatAmountInput(goal.targetAmount));
@@ -141,7 +144,8 @@ export default function FinancialGoals({
       currency: "VND",
       ...(deadline ? { deadline } : {}),
       linkedAccountIds: existing?.linkedAccountIds ?? [],
-      linkedSavingsIds,
+      ...(autoOwner?{autoOwner}:{}),
+      linkedSavingsIds:autoOwner?[]:linkedSavingsIds,
       manualAmount: parseAmount(manualAmount),
       createdAt: existing?.createdAt ?? new Date().toISOString(),
     };
@@ -194,7 +198,7 @@ export default function FinancialGoals({
               goalTypeOptions.find((item) => item.value === goal.type) ??
               goalTypeOptions[4];
             const sourceCount =
-              goal.linkedSavingsIds.filter((id) => activeIds.has(id)).length;
+              goal.autoOwner?savingsSources.filter(i=>i.owner===goal.autoOwner).length:goal.linkedSavingsIds.filter((id) => activeIds.has(id)).length;
             return (
               <article className={styles.goalCard} key={goal.id}>
                 <div className={styles.cardHeading}>
@@ -224,6 +228,8 @@ export default function FinancialGoals({
                   <span>{sourceCount ? `${sourceCount} khoản gửi liên kết` : "Chưa chọn khoản gửi"}</span>
                   <span>{goal.deadline ? `Hạn ${new Intl.DateTimeFormat("vi-VN").format(new Date(`${goal.deadline}T00:00:00`))}` : "Không đặt thời hạn"}</span>
                 </footer>
+                {goal.autoOwner&&<small>Tự động · {goal.autoOwner}</small>}
+                <Plan capital={progress.currentAmount} target={goal.targetAmount} deadline={goal.deadline}/>
               </article>
             );
           })}
@@ -251,7 +257,8 @@ export default function FinancialGoals({
               <label>Thời hạn (không bắt buộc)<input type="date" value={deadline} onChange={(event) => setDeadline(event.target.value)} /></label>
               <label className={styles.wide}>Tiết kiệm ngoài các khoản gửi đã chọn (VND, không bắt buộc)<input inputMode="numeric" value={manualAmount} onChange={(event) => setManualAmount(formatAmountInput(event.target.value))} placeholder="0" /></label>
             </div>
-            <div className={styles.sourcePicker}>
+            <label className="mm">Tự động liên kết theo chủ sở hữu<select value={autoOwner} onChange={e=>setOwner(e.target.value)}><option value="">Chọn từng khoản</option>{owners.map(o=><option key={o} value={o}>{o}</option>)}</select></label>
+            {autoOwner?<p>Bao gồm cả khoản gửi mới của {autoOwner}.</p>:<div className={styles.sourcePicker}>
               <div><span>Khoản gửi</span><small>Giá trị gồm lãi tích lũy</small></div>
               {savingsSources.length > 0 && <>
                 <input type="search" className={styles.search} aria-label="Tìm khoản gửi cho mục tiêu"
@@ -291,7 +298,7 @@ export default function FinancialGoals({
                 ))}
                 {!visible.length && <p>{!savingsSources.length ? "Chưa có khoản gửi đang hoạt động." : "Không có khoản gửi phù hợp."}</p>}
               </div>
-            </div>
+            </div>}
             <div className={styles.selection} aria-live="polite">
               <span>Đã chọn {chosen.length} khoản gửi</span><strong>{formatCurrency(total)}</strong>
             </div>

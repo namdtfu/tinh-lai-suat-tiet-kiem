@@ -138,3 +138,30 @@ input::placeholder {color:var(--muted);opacity:.9}
 :root[data-scheme="dark"] .savings-trend-ranges button.active {color:#291c0e;background:var(--gold)}
 :root[data-scheme="dark"] .hero .account-pill button:hover {color:var(--ink)}
 :root[data-scheme="dark"] .sync-dot.connected {background:var(--mint)}
+
+/* Portfolio and planning */
+.mm {color:var(--ink);background:var(--surface);padding:clamp(14px,2.5vw,28px);border-bottom:1px solid var(--line);font-size:.93rem;line-height:1.55}
+.mm summary {cursor:pointer;color:var(--accent);font-weight:700;padding:8px 0}
+.mm p,.mm small {color:var(--muted);margin:8px 0}
+.mm h3 {margin:20px 0 10px}
+.mm .fields,.mm .trio {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px;align-items:end;margin:12px 0}
+.mm .pair,.mm.tools {display:flex;align-items:center;justify-content:space-between;gap:8px;padding-block:10px;border-bottom:1px solid var(--line)}
+.mm .pair input {width:40%}
+.mm.tools select {width:auto;max-width:60%}
+.mm.tools button {margin-left:auto}
+.mm input,.mm select {display:block;color:var(--ink);background:var(--surface-soft);border:1px solid var(--line);border-radius:11px;padding:10px;width:100%;min-height:44px;font-size:16px}
+.mm button,.app-container .mm-add {background:var(--brand);color:white;border-radius:12px;padding:11px 15px;min-height:44px;font-weight:600}
+.mm button:disabled {opacity:.5}
+.mm .trio div {padding:16px;background:var(--surface-soft);border:1px solid var(--line);border-radius:16px}
+.mm .trio b {display:block;color:var(--accent);font-size:1.22rem}
+.vault {border-radius:20px;padding:clamp(18px,4vw,36px);background:radial-gradient(circle at 95% 0%,#d4af3733, transparent 48%),linear-gradient(125deg,var(--hero-start),var(--hero-end));color:#fff}
+.vault strong {display:block;font-size:clamp(1.45rem,5vw,2.7rem);letter-spacing:-.03em}
+.mm .vault p,.vault span {color:#f7df9f}
+.app-container .mm-add {display:none}
+.app-container .workspace-switcher {display:grid;grid-template-columns:repeat(5,1fr);gap:0}
+.app-container .workspace-switcher button {min-width:0;padding:0;font-size:clamp(.72rem,2.9vw,1rem)}
+@media(max-width:740px){
+.app-container .mm-add {display:block;position:fixed;right:18px;bottom:calc(20px + env(safe-area-inset-bottom));width:54px;height:54px;font-size:24px;border-radius:50%;box-shadow:var(--shadow);z-index:12}
+.mm.tools button {font-size:.8rem;padding-inline:9px}
+.mm.tools select {font-size:.88rem}
+}

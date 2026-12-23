@@ -311,7 +311,7 @@ export default function SavingsList({
                                   <small className="item-start-date">
                                     Bắt đầu {formatDate(item.startDate)}
                                   </small>
-                                  {item.bankName && <small>{item.bankName}</small>}
+                                  {item.owner && <small>{item.owner}</small>} {item.bankName && <small>{item.bankName}</small>}
                                 </div>
                               </div>
                               <div className="item-compact-metric item-compact-date">

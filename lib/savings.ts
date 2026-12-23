@@ -26,6 +26,7 @@ export type SavingsItem = SavingsCycle & {
   id: number;
   name: string;
   history: SavingsCycle[];
+  owner?: string;
   bankName?: string;
   fundingAccountId?: string;
   settlementAccountId?: string;
@@ -43,6 +44,7 @@ export type SavingsForm = {
   term: string;
   termType: SavingsTermType;
   startDate: string;
+  owner?: string;
   bankName: string;
   maturityInstruction: MaturityInstruction;
 };

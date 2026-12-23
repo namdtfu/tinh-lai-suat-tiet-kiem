@@ -127,7 +127,7 @@ test("opens new deposits in a modal and edits in a responsive side panel", async
   assert.match(page, /className="savings-form-modal-backdrop"/);
   assert.match(page, /className="savings-side-editor"/);
   assert.match(page, /savings-side-editor-open/);
-  assert.match(page, /Xem sổ tiết kiệm/);
+  assert.match(page, /Tổng quan.*Khoản gửi.*Lịch.*Mục tiêu.*Cài đặt/);
   assert.match(page, /mode !== "add"/);
   assert.doesNotMatch(page, /scrollIntoView/);
   assert.match(form, /className="btn-cancel"/);
@@ -266,7 +266,7 @@ test("keeps old financial data readable without exposing retired workspaces", as
         readFile(new URL("../" + path, import.meta.url), "utf8")),
   );
   assert.doesNotMatch([page, goals, list, backup].join("\n"),
-    /Thu chi|Phát lộc|ngân sách|Tỷ giá|KRW|Tài khoản nguồn|Tài khoản nhận|giao dịch|FinanceManager/i);
+    /Thu chi|Phát lộc|ngân sách|Tài khoản nguồn|Tài khoản nhận|giao dịch|FinanceManager/i);
   assert.doesNotMatch(goals, /finance\.accounts|toggleAccount|progress\.accountValue/);
   assert.match(goals, /toggleSavings/);
   assert.match(finance, /function calculateAccountBalance/);

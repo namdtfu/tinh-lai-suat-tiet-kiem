@@ -30,6 +30,7 @@ export type FinancialGoal = {
   currency: FinanceCurrency;
   deadline?: string;
   linkedAccountIds: string[];
+  autoOwner?: string;
   linkedSavingsIds: number[];
   manualAmount: number;
   createdAt: string;
@@ -41,6 +42,7 @@ export type GoalSavingsSource = {
   currentValueVnd: number;
   startDate?: string;
   amount?: number;
+  owner?: string;
   bankName?: string;
 };
 
@@ -149,6 +151,7 @@ export function normalizeFinancialGoals(value: unknown): FinancialGoal[] {
         : "VND",
       ...(deadline ? { deadline } : {}),
       linkedAccountIds: [...new Set(linkedAccountIds)],
+      ...(typeof candidate.autoOwner==="string" && candidate.autoOwner.trim()?{autoOwner:candidate.autoOwner.trim().slice(0,60)}:{}),
       linkedSavingsIds: [...new Set(linkedSavingsIds)],
       manualAmount:
         Number.isFinite(manualAmount) && manualAmount > 0 ? manualAmount : 0,
@@ -225,7 +228,7 @@ export function calculateFinancialGoalProgress(
   const goal = goalInVnd(storedGoal, settings);
   const savingsIds = new Set(goal.linkedSavingsIds);
   const savingsValue = savingsSources.reduce((sum, item) => {
-    if (!savingsIds.has(item.id)) return sum;
+    if (goal.autoOwner ? item.owner!==goal.autoOwner : !savingsIds.has(item.id)) return sum;
     return sum + item.currentValueVnd;
   }, 0);
   const currentAmount = savingsValue + goal.manualAmount;

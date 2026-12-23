@@ -1,0 +1,21 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MoneyMind ngoại tuyến</title>
+<style>body{font:16px/1.6 system-ui;background:#faf6ed;color:#3b281c;margin:8vh auto;padding:18px;max-width:540px}div,input{padding:16px;background:white;margin:10px 0;border-radius:14px;max-width:90%}a{color:#800020}</style>
+<h1>MoneyMind · Ngoại tuyến</h1><p>Mở bản sao JSON trên thiết bị để xem số tiền gốc và ngày đáo hạn. Tệp chỉ được đọc trong trình duyệt.</p>
+<input type=file accept=".json" aria-label="Mở bản sao"><section></section><a href="./">Kết nối lại</a>
+<script>
+document.querySelector('input').onchange=async e=>{
+const out=document.querySelector('section')
+out.replaceChildren()
+try{
+const data=JSON.parse(await e.target.files[0].text())
+if(data.app!=='tinh-lai-suat-tiet-kiem')throw Error()
+const rows=data.savings.filter(i=>i.status!=='settled')
+const money=n=>Number(n).toLocaleString('vi-VN')+' ₫'
+out.textContent='Tổng gốc '+money(rows.reduce((a,b)=>a+Number(b.amount),0))
+for(const i of rows){
+const row=document.createElement('div')
+row.textContent=i.name+' · '+money(i.amount)+' · '+(i.termType==='open-ended'?'Không kỳ hạn':i.maturityDate)
+out.append(row)
+}
+}catch{out.textContent='Không đọc được bản sao MoneyMind.'}}
+</script></html>

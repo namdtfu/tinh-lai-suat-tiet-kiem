@@ -267,6 +267,7 @@ function normalizeBackupItem(value: unknown): SavingsItem | null {
     history: history as SavingsCycle[],
     status,
     maturityInstruction,
+    ...(typeof value.owner==="string" && value.owner.trim()?{owner:value.owner.trim().slice(0,60)}:{}),
     ...(bankName ? { bankName: bankName.slice(0, 120) } : {}),
     ...(fundingAccountId ? { fundingAccountId: fundingAccountId.slice(0, 100) } : {}),
     ...(settlementAccountId

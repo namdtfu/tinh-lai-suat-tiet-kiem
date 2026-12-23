@@ -95,6 +95,10 @@ export default function DepositForm({
               </div>
 
               <div className="form-group">
+                <label htmlFor="owner">Chủ sở hữu</label>
+                <input id="owner" list="mm-owners" maxLength={60} placeholder="Ví dụ: Tôi" value={form.owner??""} onChange={event=>onUpdateForm("owner",event.target.value)}/>
+              </div>
+              <div className="form-group">
                 <label htmlFor="bankName">Ngân hàng</label>
                 <input
                   type="text"

@@ -54,6 +54,9 @@ export default function RootLayout({
   return (
     <html lang="vi" suppressHydrationWarning>
       <head>
+        <link rel="manifest" href="./manifest.webmanifest"/>
+        <link rel="apple-touch-icon" href="./mm192.png"/>
+        <script dangerouslySetInnerHTML={{__html:'if("serviceWorker" in navigator && location.protocol==="https:")navigator.serviceWorker.register("./mm-worker.js").catch(()=>{})'}}/>
         <script dangerouslySetInnerHTML={{ __html: `(function(){
           try {
             var p=JSON.parse(localStorage.getItem("moneymind.appearance.v1")||"{}");

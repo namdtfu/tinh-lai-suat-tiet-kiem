@@ -1,5 +1,6 @@
 "use client";
 
+import {Monthly,Outlook,Owners,CalendarTools} from "./outlook";
 import { acknowledgeGoals, confirmGoalWrite, queueGoals, resumeGoals } from "@/lib/goal-changes";
 import Appearance from "./appearance";
 
@@ -821,9 +822,34 @@ export default function Home() {
     [interestRates],
   );
 
+  const [privacy,setPrivate]=useState(false)
+  const [owner,setOwner]=useState("")
+  const owners=Array.from(new Set(savings.flatMap(i=>i.owner?[i.owner]:[])))
+  const filtered=useMemo(()=>savings.filter(i=>!owner||(owner===":none:"?!i.owner:i.owner===owner)),[owner,savings])
+  const binKey="mm-trash-"+(cloudSession?.user.id??"device")
+  type Removed={item:SavingsItem,entries:CashLedgerEntry[],until:number}
+  const [trash,setTrash]=useState<{key:string,rows:Removed[]}>({key:"",rows:[]})
+  const bin=trash.key===binKey?trash.rows:[]
+  function updateBin(rows:Removed[]){
+    try{localStorage.setItem(binKey,JSON.stringify(rows));setTrash({key:binKey,rows});return true}
+    catch{window.alert("Thiếu dung lượng cho thùng rác.");return false}
+  }
+  useEffect(()=>{
+    if(!ready)return
+    function readBin(){
+      const all=readStoredArray<Removed>(binKey)||[]
+      const rows=all.filter(row=>row?.item&&row.until>Date.now())
+      setTrash({key:binKey,rows})
+      if(rows.length!==all.length)localStorage.setItem(binKey,JSON.stringify(rows))
+    }
+    const id=setTimeout(readBin,0)
+    const expiry=setInterval(readBin,60000)
+    window.addEventListener("storage",readBin)
+    return ()=>{clearInterval(expiry);clearTimeout(id);window.removeEventListener("storage",readBin)}
+  },[ready,binKey])
   const activeSavings = useMemo(
-    () => savings.filter((item) => item.status !== "settled"),
-    [savings],
+    () => filtered.filter((item) => item.status !== "settled"),
+    [filtered],
   );
   const today = getTodayIso();
   const summary = useMemo(() => {
@@ -891,7 +917,8 @@ export default function Home() {
   }, [activeSavings, today]);
   const goalSavingsSources = useMemo<GoalSavingsSource[]>(
     () =>
-      activeSavings.map((item) => ({
+      savings.filter(i=>i.status!=="settled").map((item) => ({
+        owner:item.owner,
         id: item.id,
         name: item.name,
         startDate: item.startDate,
@@ -899,7 +926,7 @@ export default function Home() {
         currentValueVnd: calculateCycleValueOnDate(item, today),
         ...(item.bankName ? { bankName: item.bankName } : {}),
       })),
-    [activeSavings, today],
+    [savings, today],
   );
 
   const suggestedGoalRate = useMemo(() => {
@@ -953,6 +980,7 @@ export default function Home() {
   function openDepositForm() {
     resetForm();
     setMessage("");
+    if(owner&&owner!==":none:")setForm(prev=>({...prev,owner}))
     setDepositFormOpen(true);
   }
 
@@ -1049,6 +1077,7 @@ export default function Home() {
         completedCycle
           ? [...previousHistory, completedCycle]
           : previousHistory,
+      owner:form.owner?.trim()||undefined,
       bankName: form.bankName.trim().slice(0, 120) || undefined,
       fundingAccountId: sourceItem?.fundingAccountId,
       settlementAccountId: sourceItem?.settlementAccountId,
@@ -1056,6 +1085,7 @@ export default function Home() {
       status: "active",
     };
 
+    if(savings.some(i=>i.id!==item.id&&i.status==="active"&&i.amount===amount&&i.startDate===item.startDate&&i.term===item.term&&i.interestRate===item.interestRate)&&!window.confirm("Đã có sổ cùng số tiền, ngày gửi, kỳ hạn và lãi suất. Vẫn lưu?"))return
     if (mode !== "add" && editingId !== null) {
       setSavings((items) =>
         items.map((current) => (current.id === editingId ? item : current)),
@@ -1161,12 +1191,14 @@ export default function Home() {
 
     if (
       !window.confirm(
-        `Xóa khoản gửi “${item.name}” cùng toàn bộ lịch sử tái đầu tư?`,
+        `Chuyển “${item.name}” và lịch sử tái đầu tư vào thùng rác trên thiết bị này trong 30 ngày?`,
       )
     ) {
       return;
     }
 
+    if(!updateBin([...bin.filter(r=>r.item.id!==id),{item,entries:cashLedger.filter(e=>e.savingsId===id),until:Date.now()+30*86400000}]))return
+    saveGoalsNow.current=true
     setSavings((items) => items.filter((current) => current.id !== id));
     setCashLedger((entries) =>
       entries.filter((entry) => entry.savingsId !== id),
@@ -1189,6 +1221,7 @@ export default function Home() {
       termType: item.termType === "open-ended" ? "open-ended" : "fixed",
       startDate:
         nextMode === "reinvest" ? item.maturityDate : item.startDate,
+      owner:item.owner||"",
       bankName: item.bankName ?? "",
       maturityInstruction: item.maturityInstruction ?? "decide-later",
     });
@@ -1813,34 +1846,23 @@ export default function Home() {
         )}
       </header>
       <nav className="workspace-switcher" aria-label="Phân hệ MoneyMind">
-        <button
-          type="button"
-          aria-current={activeWorkspace === "savings" ? "page" : undefined}
-          className={activeWorkspace === "savings" ? "active" : ""}
-          onClick={() => openWorkspace("savings")}
-        >
-          <span aria-hidden="true">◇</span>
-          Tiết kiệm
-        </button>
-        <button
-          type="button"
-          aria-current={activeWorkspace === "goals" ? "page" : undefined}
-          className={activeWorkspace === "goals" ? "active" : ""}
-          onClick={() => openWorkspace("goals")}
-        >
-          <span aria-hidden="true">◎</span>
-          Mục tiêu
-        </button>
-        <button
-          type="button"
-          aria-current={activeWorkspace === "backup" ? "page" : undefined}
-          className={activeWorkspace === "backup" ? "active" : ""}
-          onClick={() => openWorkspace("backup")}
-        >
-          <span aria-hidden="true">◆</span>
-          Sao lưu
-        </button>
+        {(["Phân tích","Khoản gửi","Đáo hạn","goals","backup"] as const).map((key,n)=>{
+          const active=activeWorkspace==="savings"?view===key:activeWorkspace===key
+          return <button key={key} aria-current={active?"page":undefined} className={active?"active":""} onClick={()=>{
+            if(key==="goals"||key==="backup")openWorkspace(key)
+            else{openWorkspace("savings");setView(key)}
+          }}>{["Tổng quan","Khoản gửi","Lịch","Mục tiêu","Cài đặt"][n]}{n===2&&reminderCount>0?<sup> {reminderCount}</sup>:null}</button>
+        })}
       </nav>
+      <div className="mm tools">
+        {activeWorkspace==="savings"&&<select aria-label="Lọc chủ sở hữu" value={owner} onChange={e=>setOwner(e.target.value)}>
+          <option value="">Tất cả chủ sở hữu</option><option value=":none:">Chưa phân loại</option>
+          {owners.map(o=><option key={o}>{o}</option>)}
+        </select>}
+        <button onClick={()=>setPrivate(!privacy)}>{privacy?"Hiện số tiền":"Ẩn số tiền"}</button>
+      </div>
+      {privacy&&<><div className="mm curtain" role="status">Đã ẩn dữ liệu tài chính</div><style>{".app-container > :not(.tools):not(.workspace-switcher):not(header):not(.curtain){display:none!important}"}</style></>}
+      <datalist id="mm-owners">{owners.map(o=><option key={o}>{o}</option>)}</datalist>
       {passwordModalOpen && (
         <div className="security-backdrop" role="presentation" onMouseDown={(event) => { if (event.currentTarget === event.target) setPasswordModalOpen(false); }}>
           <form className="security-modal" role="dialog" aria-modal="true" aria-labelledby="password-title" onSubmit={handleChangePassword}>
@@ -1918,6 +1940,13 @@ export default function Home() {
         <div className="app-container">
           {appHeader}
           {cloudBanner}
+          <div className="mm"><h3>Thùng rác · 30 ngày trên thiết bị này</h3>
+          {!bin.length&&<p>Chưa có khoản gửi đã xóa.</p>}
+          {bin.map(row=><div className="pair" key={row.item.id}>{row.item.name} · {formatCurrency(row.item.amount)}
+          <button disabled={savings.some(i=>i.id===row.item.id)} onClick={()=>{
+            saveGoalsNow.current=true;setSavings([...savings,row.item]);setCashLedger([...cashLedger,...row.entries]);updateBin(bin.filter(r=>r!==row))
+          }}>Khôi phục</button></div>)}</div>
+          <details className="mm"><summary>Cài trên điện thoại và dùng ngoại tuyến</summary><p>Trong trình duyệt, chọn Thêm vào màn hình chính. Tải bản sao JSON bên dưới trước khi mất mạng. Mở lại ứng dụng khi ngoại tuyến để xem sổ từ tệp ở chế độ chỉ đọc.</p></details>
           {fullBackupPanel}
           <footer>
             <p>MoneyMind · Bản sao tải xuống là lớp bảo vệ an toàn nhất khi đổi trình duyệt hoặc thiết bị.</p>
@@ -1985,14 +2014,8 @@ export default function Home() {
             </button>
           </div>
         )}
-        <nav className="book-nav" aria-label="Xem sổ tiết kiệm">
-          {["Khoản gửi", "Đáo hạn", "Phân tích", "Kế hoạch"].map((name) => (
-            <button key={name} type="button" aria-pressed={view === name} onClick={() => setView(name)}>
-              {name}
-              {name === "Đáo hạn" && reminderCount > 0 && <sup>{reminderCount}</sup>}
-            </button>
-          ))}
-        </nav>
+        {view==="Khoản gửi"&&<Owners items={savings} save={next=>{saveGoalsNow.current=true;setSavings(next);setOwner("");setMessage("Đã áp dụng phân loại.")}}/>}
+        {!depositFormOpen&&!savingsEditorOpen&&settlingId===null&&<button className="mm-add" aria-label="Thêm nhanh" onClick={openDepositForm}>＋</button>}
         <div hidden={view !== "Khoản gửi"}>
           <SavingsList
             onAdd={openDepositForm}
@@ -2009,11 +2032,12 @@ export default function Home() {
               )
             }
             onUpdateItemName={updateItemName}
-            savings={savings}
+            savings={filtered}
             today={today}
           />
         </div>
         <div hidden={view !== "Đáo hạn"}>
+          <CalendarTools items={activeSavings} today={today}/>
           <ActionCenter
             maturityAlerts={maturityAlerts}
             onOpenSettlement={openSettlement}
@@ -2028,13 +2052,15 @@ export default function Home() {
           />
         </div>
         <div hidden={view !== "Phân tích"}>
+          {view==="Phân tích"&&<Outlook key={JSON.stringify([owner,exchangeSettings.krwToVndRate])} items={activeSavings} today={today} fx={exchangeSettings.krwToVndRate} save={value=>setExchangeSettings({...exchangeSettings,krwToVndRate:value,updatedAt:new Date().toISOString(),source:"actual"})}/>}
+          {view==="Phân tích"&&<Monthly items={filtered} today={today}/>}
           <SavingsOverview
-            savings={savings}
+            savings={filtered}
             summary={summary}
             today={today}
           />
         </div>
-        <div hidden={view !== "Kế hoạch"}>
+        <details className="mm" hidden={view !== "Phân tích"}><summary>Kế hoạch thu nhập từ lãi</summary>
           <InterestGoalPlanner
             currentMonthlyInterestEstimate={currentMonthlyInterestEstimate}
             currentPortfolio={currentPortfolio}
@@ -2049,7 +2075,7 @@ export default function Home() {
             onGoalMonthlyInterestChange={setGoalMonthlyInterest}
             suggestedGoalRate={suggestedGoalRate}
           />
-        </div>
+        </details>
         {settlingId !== null && (
           <SettlementModal
             draft={settlementDraft}
