@@ -1,5 +1,6 @@
 "use client";
 
+import { acknowledgeGoals, confirmGoalWrite, queueGoals, resumeGoals } from "@/lib/goal-changes";
 import Appearance from "./appearance";
 
 import {
@@ -230,6 +231,8 @@ export default function Home() {
   const lastCloudUpdatedAtRef = useRef("");
   const skipNextCloudWriteRef = useRef(false);
   const cloudWritePendingRef = useRef(false);
+  const saveGoalsNow = useRef(false);
+  const writeQueue = useRef(Promise.resolve());
   const historyInitializedRef = useRef(false);
   const lastCoreSignatureRef = useRef("");
 
@@ -391,9 +394,11 @@ export default function Home() {
             throw new Error("Dữ liệu trên tài khoản không đúng định dạng.");
           }
           const remoteCore = getCoreFromCloudState(remoteState);
+          const pending = resumeGoals(localStorage, session.user.id, remoteState.financialGoals);
           lastCloudUpdatedAtRef.current = remoteRow.updated_at;
           setCloudReady(true);
           if (
+            (pending.status === "saved" || localCore.savings.length > 0) &&
             hasMeaningfulAppState(localCore) &&
             !hasMeaningfulAppState(remoteCore)
           ) {
@@ -412,13 +417,20 @@ export default function Home() {
             setCashLedger(remoteState.cashLedger);
             setFinance(remoteState.finance);
             setExchangeSettings(remoteState.exchange);
-            setFinancialGoals(remoteState.financialGoals);
+            setFinancialGoals(pending.goals);
             setVersionHistory(remoteState.versionHistory);
             setGoalMonthlyInterest(remoteState.goal.monthlyInterest);
             setGoalInterestRate(remoteState.goal.interestRate);
             setGoalMonthlyContribution(remoteState.goal.monthlyContribution);
-            skipNextCloudWriteRef.current = true;
-            setCloudSyncStatus("saved");
+            saveGoalsNow.current = pending.status === "retry";
+            skipNextCloudWriteRef.current = pending.status === "saved";
+            if (pending.status === "conflict") {
+              setCloudConflict({remoteState, updatedAt: remoteRow.updated_at});
+              setCloudError("Mục tiêu trên thiết bị và trên đám mây khác nhau. Hãy chọn bản muốn giữ.");
+              setCloudSyncStatus("error");
+            } else {
+              setCloudSyncStatus(pending.status === "retry" ? "saving" : "saved");
+            }
           }
         } else {
           const hasCustomRates =
@@ -648,6 +660,13 @@ export default function Home() {
         lastCloudUpdatedAtRef.current = remoteRow.updated_at;
         skipNextCloudWriteRef.current = true;
         const remoteCore = getCoreFromCloudState(remoteState);
+        const pending = resumeGoals(localStorage, cloudSession.user.id, remoteCore.financialGoals);
+        if (pending.status !== "saved") {
+          setCloudConflict({ remoteState, updatedAt: remoteRow.updated_at });
+          setCloudError("Có mục tiêu chưa đồng bộ trên thiết bị này.");
+          setCloudSyncStatus("error");
+          return;
+        }
         if (hasMeaningfulAppState(currentCoreRef.current)) {
           setSafetySnapshots((current) =>
             appendSafetySnapshot(
@@ -716,63 +735,74 @@ export default function Home() {
     }
 
     let writeStarted = false;
+    let superseded = false;
     const sessionAtStart = cloudSessionRef.current;
     if (!sessionAtStart) return;
     cloudWritePendingRef.current = true;
     const timeout = window.setTimeout(() => {
       writeStarted = true;
+      saveGoalsNow.current = false;
       const state = createCloudAppState(currentCore, versionHistory);
       setCloudSyncStatus("saving");
-      void ensureCloudSession(sessionAtStart)
-        .then(async (activeSession) => ({
-          activeSession,
-          row: await writeCloudState(
+      // Wait for the last write's revision before sending a newer snapshot.
+      writeQueue.current = writeQueue.current.then(async () => {
+        if (superseded || cloudSessionRef.current?.user.id !== sessionAtStart.user.id) return;
+        await ensureCloudSession(sessionAtStart)
+          .then(async (activeSession) => ({
             activeSession,
-            state,
-            lastCloudUpdatedAtRef.current || undefined,
-          ),
-        }))
-        .then(({ activeSession, row }) => {
-          if (activeSession !== sessionAtStart) setCloudSession(activeSession);
-          if (row) lastCloudUpdatedAtRef.current = row.updated_at;
-          cloudWritePendingRef.current = false;
-          setCloudError("");
-          setCloudSyncStatus("saved");
-        })
-        .catch(async (error: unknown) => {
-          cloudWritePendingRef.current = false;
-          if (error instanceof CloudConflictError) {
-            try {
-              const activeSession = await ensureCloudSession(sessionAtStart);
-              const remoteRow = await readCloudState<unknown>(activeSession);
-              const remoteState = remoteRow
-                ? parseCloudAppState(remoteRow.data)
-                : null;
-              if (remoteRow && remoteState) {
-                setCloudConflict({
-                  remoteState,
-                  updatedAt: remoteRow.updated_at,
-                });
-                setCloudError(
-                  "Phát hiện một phiên bản mới hơn từ thiết bị khác.",
-                );
-                setCloudSyncStatus("error");
-                return;
+            row: await writeCloudState(
+              activeSession,
+              state,
+              lastCloudUpdatedAtRef.current || undefined,
+            ),
+          }))
+          .then(({ activeSession, row }) => {
+            if (cloudSessionRef.current?.user.id !== activeSession.user.id) return;
+            if (activeSession !== sessionAtStart) setCloudSession(activeSession);
+            if (row) lastCloudUpdatedAtRef.current = row.updated_at;
+            if (row) confirmGoalWrite(localStorage, activeSession.user.id, state.financialGoals, currentCoreRef.current.financialGoals);
+            if (superseded || currentCoreRef.current !== currentCore) return;
+            cloudWritePendingRef.current = false;
+            setCloudError("");
+            setCloudSyncStatus("saved");
+          })
+          .catch(async (error: unknown) => {
+            if (superseded) return;
+            cloudWritePendingRef.current = false;
+            if (error instanceof CloudConflictError) {
+              try {
+                const activeSession = await ensureCloudSession(sessionAtStart);
+                const remoteRow = await readCloudState<unknown>(activeSession);
+                const remoteState = remoteRow
+                  ? parseCloudAppState(remoteRow.data)
+                  : null;
+                if (remoteRow && remoteState) {
+                  setCloudConflict({
+                    remoteState,
+                    updatedAt: remoteRow.updated_at,
+                  });
+                  setCloudError(
+                    "Phát hiện một phiên bản mới hơn từ thiết bị khác.",
+                  );
+                  setCloudSyncStatus("error");
+                  return;
+                }
+              } catch {
+                // Fall through to the regular sync error below.
               }
-            } catch {
-              // Fall through to the regular sync error below.
             }
-          }
-          setCloudError(
-            error instanceof Error
-              ? error.message
-              : "Không thể đồng bộ dữ liệu.",
-          );
-          setCloudSyncStatus("error");
-        });
-    }, 800);
+            setCloudError(
+              error instanceof Error
+                ? error.message
+                : "Không thể đồng bộ dữ liệu.",
+            );
+            setCloudSyncStatus("error");
+          });
+      });
+    }, saveGoalsNow.current ? 0 : 800);
 
     return () => {
+      superseded = true;
       window.clearTimeout(timeout);
       if (!writeStarted) cloudWritePendingRef.current = false;
     };
@@ -864,6 +894,8 @@ export default function Home() {
       activeSavings.map((item) => ({
         id: item.id,
         name: item.name,
+        startDate: item.startDate,
+        amount: item.amount,
         currentValueVnd: calculateCycleValueOnDate(item, today),
         ...(item.bankName ? { bankName: item.bankName } : {}),
       })),
@@ -1412,8 +1444,27 @@ export default function Home() {
     }
   }
 
+  function saveGoals(next: FinancialGoal[]) {
+    try {
+      if (cloudSession) {
+        queueGoals(localStorage, cloudSession.user.id, financialGoals, next);
+        saveGoalsNow.current = true;
+        cloudWritePendingRef.current = true;
+        if (!cloudConflict) setCloudSyncStatus("saving");
+      } else {
+        localStorage.setItem(FINANCIAL_GOALS_KEY, JSON.stringify(next));
+      }
+    } catch {
+      window.alert("Chưa lưu được mục tiêu. Hãy kiểm tra dung lượng và quyền lưu dữ liệu của trình duyệt.");
+      return false;
+    }
+    setFinancialGoals(next);
+    return true;
+  }
+
   function handleUseRemoteConflict() {
     if (!cloudConflict) return;
+    if (cloudSession) acknowledgeGoals(localStorage, cloudSession.user.id, financialGoals);
     captureSafetySnapshot('Trước khi dùng bản đám mây');
     const remoteCore = getCoreFromCloudState(cloudConflict.remoteState);
     applyCoreState(remoteCore);
@@ -1435,6 +1486,8 @@ export default function Home() {
         createCloudAppState(currentCore, versionHistory),
       );
       if (row) lastCloudUpdatedAtRef.current = row.updated_at;
+      acknowledgeGoals(localStorage, activeSession.user.id, financialGoals);
+      skipNextCloudWriteRef.current = true;
       setCloudSession(activeSession);
       setCloudConflict(null);
       setCloudError("");
@@ -1528,6 +1581,7 @@ export default function Home() {
       setCashLedger([]);
       setFinance(createDefaultFinanceState());
       setExchangeSettings({ ...DEFAULT_EXCHANGE_SETTINGS });
+      acknowledgeGoals(localStorage, activeSession.user.id, financialGoals);
       setFinancialGoals([]);
       setVersionHistory([]);
       setGoalMonthlyInterest("");
@@ -1882,7 +1936,7 @@ export default function Home() {
           <FinancialGoals
             exchangeSettings={exchangeSettings}
             goals={financialGoals}
-            onChange={setFinancialGoals}
+            onChange={saveGoals}
             savingsSources={goalSavingsSources}
           />
           <footer><p>MoneyMind · Mỗi khoản gửi được tính theo giá trị hiện tại, gồm cả lãi đã tích lũy.</p></footer>

@@ -39,6 +39,8 @@ export type GoalSavingsSource = {
   id: number;
   name: string;
   currentValueVnd: number;
+  startDate?: string;
+  amount?: number;
   bankName?: string;
 };
 
@@ -234,4 +236,24 @@ export function calculateFinancialGoalProgress(
     remaining: Math.max(0, goal.targetAmount - currentAmount),
     savingsValue,
   };
+}
+
+export function goalSearchKey(value: string) {
+  return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d").replace(/[.,\s]/g, "");
+}
+
+export function matchesGoalSource(item: GoalSavingsSource, query: string) {
+  const term = goalSearchKey(query);
+  return !term || [item.name, item.bankName ?? "", String(item.amount ?? "")]
+    .some(value => goalSearchKey(value).includes(term));
+}
+
+export function selectGoalSources(current: number[], ids: number[], checked: boolean) {
+  const selected = new Set(current);
+  for (const id of ids) {
+    if (checked) selected.add(id);
+    else selected.delete(id);
+  }
+  return [...selected];
 }

@@ -156,3 +156,66 @@ test("restoring a legacy backup preserves archived deposits without creating tra
   assert.equal(displayBackupLabel("Cập nhật thu chi"), "Bản lưu trước đây");
   assert.equal(displayBackupLabel("Cập nhật mục tiêu"), "Cập nhật mục tiêu");
 });
+
+import { queueGoals, resumeGoals, acknowledgeGoals, confirmGoalWrite } from "../lib/goal-changes.ts";
+import { matchesGoalSource, goalSearchKey, selectGoalSources } from "../lib/planning.ts";
+import { createCloudAppState, parseCloudAppState } from "../lib/app-state.ts";
+
+function memoryStore() {
+  const data = new Map();
+  return {
+    getItem: k => data.get(k) ?? null,
+    setItem: (k,v) => data.set(k,v),
+    removeItem: k => data.delete(k),
+  };
+}
+const sampleGoal = {id:"one",name:"Gia đình",currency:"VND",type:"home",manualAmount:0,
+  linkedSavingsIds:[11,12],linkedAccountIds:[],targetAmount:50000000,createdAt:"2026-12-23T00:00:00Z"};
+
+test("reload before cloud write recovers the correct user's goals and linked deposits", () => {
+  const store = memoryStore();
+  queueGoals(store,"a",[],[sampleGoal]);
+  assert.deepEqual(resumeGoals(store,"b",[]),{goals:[],status:"saved"});
+  const result = resumeGoals(store,"a",[]);
+  assert.equal(result.status,"retry");
+  assert.deepEqual(result.goals,[sampleGoal]);
+  const state = createCloudAppState({...createCore(), financialGoals:result.goals}, []);
+  const remote = parseCloudAppState(JSON.parse(JSON.stringify(state)));
+  assert.deepEqual(remote.financialGoals,[sampleGoal]);
+  assert.equal(resumeGoals(store,"a",remote.financialGoals).status,"saved");
+  assert.deepEqual(resumeGoals(store,"a",[]).goals,[]);
+});
+
+test("edits, stale acknowledgements, deletion and conflicting devices survive reload", () => {
+  const store = memoryStore();
+  const edited = {...sampleGoal, name:"Nhà mới"};
+  queueGoals(store,"a",[sampleGoal],[edited]);
+  acknowledgeGoals(store,"a",[sampleGoal]);
+  assert.deepEqual(resumeGoals(store,"a",[sampleGoal]).goals,[edited]);
+  assert.equal(resumeGoals(store,"a",[{...sampleGoal,name:"Khác"}]).status,"conflict");
+  acknowledgeGoals(store,"a",[edited]);
+  queueGoals(store,"a",[edited],[]);
+  assert.deepEqual(resumeGoals(store,"a",[edited]),{goals:[],status:"retry"});
+  acknowledgeGoals(store,"a",[]);
+  assert.equal(resumeGoals(store,"a",[edited]).status,"saved");
+});
+
+test("search ignores accents, matches principal and preserves other selected groups", () => {
+  const item = {name:"Tiền của Thuý",amount:1690000,bankName:"Ngân hàng Đông"};
+  assert.equal(goalSearchKey(item.name),goalSearchKey("Tiền của Thúy"));
+  for (const q of ["thuy","TIEN CUA","1.690.000","dong"]) assert.ok(matchesGoalSource(item,q));
+  assert.equal(matchesGoalSource(item,"Linh"),false);
+  assert.deepEqual(selectGoalSources([1,2],[2,3],true),[1,2,3]);
+  assert.deepEqual(selectGoalSources([1,2,3],[2,3],false),[1]);
+});
+
+test("a second quick edit can be resumed after the first write completes", () => {
+  const store = memoryStore();
+  const second = {...sampleGoal, linkedSavingsIds:[11,12,13]};
+  queueGoals(store, "a", [], [sampleGoal]);
+  queueGoals(store, "a", [sampleGoal], [second]);
+  confirmGoalWrite(store, "a", [sampleGoal], [second]);
+  assert.deepEqual(resumeGoals(store, "a", [sampleGoal]), {goals:[second],status:"retry"});
+  confirmGoalWrite(store, "a", [second], [second]);
+  assert.equal(resumeGoals(store, "a", [second]).status, "saved");
+});

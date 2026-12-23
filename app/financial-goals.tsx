@@ -1,10 +1,13 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
-import { formatAmountInput, formatCurrency, parseAmount } from "@/lib/savings";
+import { formatAmountInput, formatCurrency, formatDate, parseAmount } from "@/lib/savings";
 import {
   calculateFinancialGoalProgress,
   goalInVnd,
+  goalSearchKey,
+  matchesGoalSource,
+  selectGoalSources,
   ExchangeRateSettings,
   FinancialGoal,
   FinancialGoalType,
@@ -15,7 +18,7 @@ import styles from "./financial-goals.module.css";
 type FinancialGoalsProps = {
   exchangeSettings: ExchangeRateSettings;
   goals: FinancialGoal[];
-  onChange: (goals: FinancialGoal[]) => void;
+  onChange: (goals: FinancialGoal[]) => boolean;
   savingsSources: GoalSavingsSource[];
 };
 
@@ -50,6 +53,31 @@ export default function FinancialGoals({
   const [manualAmount, setManualAmount] = useState("");
   const [linkedSavingsIds, setLinkedSavingsIds] = useState<number[]>([]);
 
+  const [query, setQuery] = useState("");
+  const [onlySelected, setOnlySelected] = useState(false);
+  const [exactName, setExactName] = useState("");
+  const selected = new Set(linkedSavingsIds);
+  const chosen = savingsSources.filter(item => selected.has(item.id));
+  const total = chosen.reduce((sum, item) => sum + item.currentValueVnd, 0);
+  const groups = new Map<string, {name: string; count: number}>();
+  for (const item of savingsSources) {
+    const key = goalSearchKey(item.name);
+    const group = groups.get(key) ?? {name: item.name, count: 0};
+    group.count++;
+    groups.set(key, group);
+  }
+  const repeated = [...groups.entries()].filter(([key, group]) => key && group.count > 1);
+  const visible = savingsSources.filter(item =>
+    (!onlySelected || selected.has(item.id)) &&
+    (exactName ? goalSearchKey(item.name) === exactName : matchesGoalSource(item, query)));
+  const allChecked = visible.length > 0 && visible.every(item => selected.has(item.id));
+
+  function clearSearch() {
+    setOnlySelected(false);
+    setQuery("");
+    setExactName("");
+  }
+
   const goalProgress = useMemo(
     () =>
       goals.map((goal) => ({
@@ -71,6 +99,7 @@ export default function FinancialGoals({
   ).size;
 
   function resetForm() {
+    clearSearch();
     setEditingId("");
     setName("");
     setType("emergency");
@@ -86,6 +115,7 @@ export default function FinancialGoals({
   }
 
   function editGoal(goal: FinancialGoal) {
+    clearSearch();
     setEditingId(goal.id);
     setName(goal.name);
     setType(goal.type);
@@ -115,11 +145,12 @@ export default function FinancialGoals({
       manualAmount: parseAmount(manualAmount),
       createdAt: existing?.createdAt ?? new Date().toISOString(),
     };
-    onChange(
+    const saved = onChange(
       existing
         ? goals.map((goal) => (goal.id === existing.id ? nextGoal : goal))
         : [nextGoal, ...goals],
     );
+    if (!saved) return;
     setModalOpen(false);
     resetForm();
   }
@@ -208,7 +239,7 @@ export default function FinancialGoals({
 
       {modalOpen && (
         <div className={styles.backdrop} role="presentation" onMouseDown={(event) => { if (event.currentTarget === event.target) setModalOpen(false); }}>
-          <form className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="financial-goal-title" onSubmit={submitGoal}>
+          <form className={styles.modal} role="dialog" aria-modal="true" aria-labelledby="financial-goal-title" onSubmit={submitGoal} onKeyDown={e => { if (e.key === "Escape") setModalOpen(false); }}>
             <div className={styles.modalHeading}>
               <div><span>{editingId ? "CHỈNH SỬA" : "MỤC TIÊU MỚI"}</span><h3 id="financial-goal-title">{editingId ? "Cập nhật kế hoạch" : "Bạn đang hướng tới điều gì?"}</h3></div>
               <button type="button" onClick={() => setModalOpen(false)} aria-label="Đóng">×</button>
@@ -221,11 +252,48 @@ export default function FinancialGoals({
               <label className={styles.wide}>Tiết kiệm ngoài các khoản gửi đã chọn (VND, không bắt buộc)<input inputMode="numeric" value={manualAmount} onChange={(event) => setManualAmount(formatAmountInput(event.target.value))} placeholder="0" /></label>
             </div>
             <div className={styles.sourcePicker}>
-              <div><span>KHOẢN TIẾT KIỆM</span><small>Giá trị hiện tại gồm lãi tích lũy</small></div>
+              <div><span>Khoản gửi</span><small>Giá trị gồm lãi tích lũy</small></div>
+              {savingsSources.length > 0 && <>
+                <input type="search" className={styles.search} aria-label="Tìm khoản gửi cho mục tiêu"
+                  placeholder="Tìm tên, ngân hàng hoặc tiền gốc"
+                  value={query} onChange={e => { setQuery(e.target.value); setExactName(""); }}
+                  onKeyDown={e => { if (e.key === "Enter") e.preventDefault(); }}/>
+                {repeated.length > 0 && <div className={styles.names} aria-label="Lọc theo tên trùng">
+                  {repeated.map(([key, group]) => (
+                    <button key={key} type="button" aria-pressed={exactName === key}
+                      onClick={() => { clearSearch(); if (exactName !== key) { setExactName(key); setQuery(group.name); } }}>
+                      {group.name} ({group.count})
+                    </button>
+                  ))}
+                </div>}
+                <div className={styles.bulk}>
+                  <button type="button" disabled={!visible.length}
+                    onClick={() => setLinkedSavingsIds(current =>
+                      selectGoalSources(current, visible.map(item => item.id), !allChecked))}>
+                    {allChecked ? "Bỏ chọn" : "Chọn tất cả"} ({visible.length})
+                  </button>
+                  <button type="button" aria-pressed={onlySelected} onClick={() => { clearSearch(); setOnlySelected(!onlySelected); }}>
+                    Đã chọn ({chosen.length})
+                  </button>
+                  {(query || onlySelected) && <button type="button" onClick={clearSearch}>Xóa lọc</button>}
+                </div>
+              </>}
               <div className={styles.checkGrid}>
-                {savingsSources.map((item) => <label key={item.id}><input type="checkbox" checked={linkedSavingsIds.includes(item.id)} onChange={() => toggleSavings(item.id)} /><span>◇ {item.name}<small>{[item.bankName, formatCurrency(item.currentValueVnd)].filter(Boolean).join(" · ")}</small></span></label>)}
-                {!savingsSources.length && <p>Chưa có khoản tiết kiệm đang hoạt động.</p>}
+                {visible.map(item => (
+                  <label key={item.id}>
+                    <input type="checkbox" checked={selected.has(item.id)} onChange={() => toggleSavings(item.id)} />
+                    <span>
+                      <strong>{item.name}</strong>
+                      <small>{[item.bankName, item.startDate && formatDate(item.startDate), item.amount && "Gốc " + formatCurrency(item.amount)].filter(Boolean).join(" · ")}</small>
+                      <b>{formatCurrency(item.currentValueVnd)}</b>
+                    </span>
+                  </label>
+                ))}
+                {!visible.length && <p>{!savingsSources.length ? "Chưa có khoản gửi đang hoạt động." : "Không có khoản gửi phù hợp."}</p>}
               </div>
+            </div>
+            <div className={styles.selection} aria-live="polite">
+              <span>Đã chọn {chosen.length} khoản gửi</span><strong>{formatCurrency(total)}</strong>
             </div>
             <div className={styles.modalActions}><button type="button" onClick={() => setModalOpen(false)}>Hủy</button><button type="submit">{editingId ? "Lưu thay đổi" : "Tạo mục tiêu"}</button></div>
           </form>

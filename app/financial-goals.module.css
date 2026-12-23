@@ -115,3 +115,27 @@
   .wide { grid-column: auto; }
   .goalCard footer { flex-direction: column; }
 }
+
+.modal {min-width:0}
+.formGrid input,.formGrid select,.formGrid label {min-width:0}
+.sourcePicker > div:first-child {align-items:center;gap:8px;flex-wrap:wrap}
+.search {width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;color:var(--ink);background:var(--surface-soft);font-size:1rem}
+.names,.bulk {display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.names button,.bulk button {border:1px solid var(--line);border-radius:18px;padding:8px 12px;font-size:.8rem;color:var(--ink);background:var(--surface);font-weight:600;overflow-wrap:anywhere}
+.bulk button:first-child {background:var(--brand);color:white}
+.bulk button:disabled {opacity:.5}
+.names button[aria-pressed=true],.bulk button[aria-pressed=true] {background:var(--tint);border-color:var(--gold);color:var(--accent)}
+.checkGrid {max-height:min(38vh,340px);overflow-y:auto;padding:2px}
+.checkGrid label:has(:checked) {border-color:var(--gold);background:var(--tint)}
+.checkGrid input {width:18px;height:18px;accent-color:var(--brand);flex-shrink:0}
+.checkGrid label > span {display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.checkGrid label small {font-size:.74rem}
+.checkGrid label b {color:var(--accent)}
+.selection {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:12px;padding:12px;border-radius:10px;background:var(--tint);color:var(--ink);font-size:.88rem}
+.modalActions {position:sticky;bottom:-24px;background:var(--surface);padding:12px 0;margin-top:4px;border-top:1px solid var(--line)}
+@media(max-width:620px) {
+  .backdrop {padding:8px}
+  .modal {padding:16px;max-height:94dvh}
+  .modalActions {bottom:-16px}
+  .formGrid input,.formGrid select {font-size:1rem}
+}
