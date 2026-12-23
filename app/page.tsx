@@ -12,10 +12,6 @@ import {
   normalizeProsperityItem,
   type ProsperityItem,
 } from '@/lib/prosperity';
-import ProductSwitcher, {
-  type SavingsProduct,
-} from './savings/product-switcher';
-import ProsperityDashboard from './savings/prosperity-dashboard';
 
 import {
   CloudConflictError,
@@ -217,14 +213,11 @@ export default function Home() {
   const [safetySnapshots, setSafetySnapshots] = useState<SafetySnapshot[]>([]);
   const [activeWorkspace, setActiveWorkspace] =
     useState<AppWorkspace>("savings");
-  const [activeSavingsProduct, setActiveSavingsProduct] =
-    useState<SavingsProduct>('accumulation');
   const [form, setForm] = useState<SavingsForm>(createEmptySavingsForm());
   const [newInterestRate, setNewInterestRate] = useState("");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [mode, setMode] = useState<SavingsFormMode>("add");
   const [depositFormOpen, setDepositFormOpen] = useState(false);
-  const [prosperityEditorOpen, setProsperityEditorOpen] = useState(false);
   const [collapsedRates, setCollapsedRates] = useState<Set<number>>(new Set());
   const [expandedHistoryId, setExpandedHistoryId] = useState<number | null>(
     null,
@@ -838,14 +831,6 @@ export default function Home() {
     () => savings.filter((item) => item.status !== "settled"),
     [savings],
   );
-  const activeProsperityItems = useMemo(
-    () => prosperityItems.filter((item) => item.status === 'growing'),
-    [prosperityItems],
-  );
-  const prosperityPrincipal = useMemo(
-    () => activeProsperityItems.reduce((sum, item) => sum + item.amount, 0),
-    [activeProsperityItems],
-  );
   const vndAccounts = useMemo(
     () =>
       finance.accounts.filter(
@@ -986,7 +971,6 @@ export default function Home() {
   function openWorkspace(workspace: AppWorkspace) {
     if (workspace !== "savings") {
       closeDepositForm();
-      setProsperityEditorOpen(false);
     }
     setActiveWorkspace(workspace);
   }
@@ -1317,140 +1301,6 @@ export default function Home() {
     closeSettlement();
   }
 
-  function handleSaveProsperity(item: ProsperityItem) {
-    setProsperityItems((items) => {
-      const exists = items.some((candidate) => candidate.id === item.id);
-      return exists
-        ? items.map((candidate) => candidate.id === item.id ? item : candidate)
-        : [...items, item];
-    });
-
-    setFinance((current) => {
-      const transactionId = `prosperity-${item.id}-funding`;
-      const existing = current.transactions.find(
-        (transaction) =>
-          transaction.id === transactionId ||
-          (transaction.type === 'prosperity-deposit' &&
-            transaction.linkedProsperityId === item.id),
-      );
-      const transactions = current.transactions.filter(
-        (transaction) =>
-          transaction.id !== transactionId &&
-          !(
-            transaction.type === 'prosperity-deposit' &&
-            transaction.linkedProsperityId === item.id
-          ),
-      );
-      const account = current.accounts.find(
-        (candidate) =>
-          candidate.id === item.fundingAccountId &&
-          candidate.currency === "VND" &&
-          !candidate.archived,
-      );
-      if (!account) return { ...current, transactions };
-
-      const now = new Date().toISOString();
-      return {
-        ...current,
-        transactions: [
-          {
-            accountId: account.id,
-            amount: item.amount,
-            createdAt: existing?.createdAt ?? now,
-            date: item.startDate,
-            id: transactionId,
-            linkedProsperityId: item.id,
-            note: `Đầu tư ${item.name}`,
-            type: 'prosperity-deposit',
-            ...(existing ? { updatedAt: now } : {}),
-          },
-          ...transactions,
-        ],
-      };
-    });
-  }
-
-  function handleHarvestProsperity(id: string) {
-    const item = prosperityItems.find(
-      (candidate) => candidate.id === id && candidate.status === 'growing',
-    );
-    if (!item) return false;
-
-    const settlementAccount =
-      finance.accounts.find(
-        (account) =>
-          account.id === item.settlementAccountId &&
-          account.currency === 'VND' &&
-          !account.archived,
-      ) ??
-      finance.accounts.find(
-        (account) =>
-          account.id === item.fundingAccountId &&
-          account.currency === 'VND' &&
-          !account.archived,
-      );
-    if (!settlementAccount) return false;
-
-    setProsperityItems((items) =>
-      items.map((candidate) =>
-        candidate.id === id
-          ? {
-              ...candidate,
-              harvestedAt: today,
-              settlementAccountId: settlementAccount.id,
-              status: 'harvested',
-            }
-          : candidate,
-      ),
-    );
-    setFinance((current) => {
-      const transactionId = `prosperity-${item.id}-settlement`;
-      const existing = current.transactions.find(
-        (transaction) =>
-          transaction.id === transactionId ||
-          (transaction.type === 'prosperity-settlement' &&
-            transaction.linkedProsperityId === item.id),
-      );
-      const transactions = current.transactions.filter(
-        (transaction) =>
-          transaction.id !== transactionId &&
-          !(
-            transaction.type === 'prosperity-settlement' &&
-            transaction.linkedProsperityId === item.id
-          ),
-      );
-      const now = new Date().toISOString();
-      return {
-        ...current,
-        transactions: [
-          {
-            accountId: settlementAccount.id,
-            amount: item.projectedTotal,
-            createdAt: existing?.createdAt ?? now,
-            date: today,
-            id: transactionId,
-            linkedProsperityId: item.id,
-            note: `Thu hoạch ${item.name}`,
-            type: 'prosperity-settlement',
-            ...(existing ? { updatedAt: now } : {}),
-          },
-          ...transactions,
-        ],
-      };
-    });
-    return true;
-  }
-
-  function handleDeleteProsperity(id: string) {
-    setProsperityItems((items) => items.filter((item) => item.id !== id));
-    setFinance((current) => ({
-      ...current,
-      transactions: current.transactions.filter(
-        (transaction) => transaction.linkedProsperityId !== id,
-      ),
-    }));
-  }
-
   function handleAddRate() {
     const rate = Number(newInterestRate);
     if (!Number.isFinite(rate) || rate <= 0 || rate > 100) {
@@ -1607,7 +1457,7 @@ export default function Home() {
     captureSafetySnapshot('Sao lưu toàn bộ thủ công');
     setBackupStatus({
       kind: "success",
-      text: `Đã tải bản sao toàn bộ gồm ${savings.length} khoản Tích lũy, ${prosperityItems.length} khoản Phát lộc, ${finance.accounts.length} tài khoản, ${finance.transactions.length} giao dịch và ${financialGoals.length} mục tiêu.`,
+      text: `Đã tải bản sao toàn bộ gồm ${savings.length} khoản Tích lũy, ${finance.accounts.length} tài khoản, ${finance.transactions.length} giao dịch và ${financialGoals.length} mục tiêu.`,
     });
   }
 
@@ -1678,7 +1528,7 @@ export default function Home() {
       if (!payload) throw new Error("Invalid backup");
 
       const shouldRestore = window.confirm(
-        `Khôi phục ${payload.savings.length} khoản Tích lũy, ${payload.prosperity.length} khoản Phát lộc và dữ liệu tài chính từ bản sao lưu? Toàn bộ dữ liệu hiện có trên thiết bị này sẽ bị thay thế.`,
+        `Khôi phục ${payload.savings.length} khoản Tích lũy và dữ liệu tài chính từ bản sao lưu? Toàn bộ dữ liệu hiện có trên thiết bị này sẽ bị thay thế.`,
       );
       if (!shouldRestore) return;
 
@@ -1690,7 +1540,7 @@ export default function Home() {
       resetForm();
       setBackupStatus({
         kind: "success",
-        text: `Đã khôi phục ${payload.savings.length} khoản Tích lũy và ${payload.prosperity.length} khoản Phát lộc. Dữ liệu đã được lưu trên thiết bị này.`,
+        text: `Đã khôi phục ${payload.savings.length} khoản Tích lũy. Dữ liệu đã được lưu trên thiết bị này.`,
       });
     } catch {
       setBackupStatus({
@@ -2040,8 +1890,7 @@ export default function Home() {
           <span className="auth-mark" aria-hidden="true">⇧</span>
           <h1>Thiết bị này đang có dữ liệu cũ</h1>
           <p>
-            Tìm thấy <strong>{savings.length} khoản Tích lũy</strong>,{
-            ' '}<strong>{prosperityItems.length} khoản Phát lộc</strong> và{
+            Tìm thấy <strong>{savings.length} khoản Tích lũy</strong> và{
             " "}<strong>{finance.transactions.length} giao dịch</strong>. Ứng dụng sẽ
             không tự ghi đè cho đến khi bạn chọn.
           </p>
@@ -2221,11 +2070,7 @@ export default function Home() {
       sortedRates={sortedRates}
     />
   );
-  const savingsEditorOpen =
-    activeSavingsProduct === "accumulation" && mode !== "add";
-  const pageSideEditorOpen =
-    savingsEditorOpen ||
-    (activeSavingsProduct === "prosperity" && prosperityEditorOpen);
+  const savingsEditorOpen = mode !== "add";
 
   const fullBackupPanel = (
     <BackupPanel
@@ -2234,7 +2079,6 @@ export default function Home() {
         accounts: finance.accounts.length,
         budgets: finance.budgets.length,
         financialGoals: financialGoals.length,
-        prosperity: prosperityItems.length,
         savings: savings.length,
         transactions: finance.transactions.length,
         versions: versionHistory.length,
@@ -2290,125 +2134,100 @@ export default function Home() {
   return (
     <main
       className={`page-shell savings-page-shell${
-        pageSideEditorOpen ? " savings-side-editor-open" : ""
+        savingsEditorOpen ? " savings-side-editor-open" : ""
       }`}
     >
       <div className="app-container">
         {appHeader}
         {cloudBanner}
 
-        <ProductSwitcher
-          activeProduct={activeSavingsProduct}
-          accumulationPrincipal={summary.principal}
-          onChange={(product) => {
-            closeDepositForm();
-            setProsperityEditorOpen(false);
-            setActiveSavingsProduct(product);
-          }}
-          prosperityPrincipal={prosperityPrincipal}
-        />
-
-        {activeSavingsProduct === "prosperity" ? (
-          <ProsperityDashboard
-            accounts={vndAccounts}
-            items={prosperityItems}
-            onDelete={handleDeleteProsperity}
-            onEditorOpenChange={setProsperityEditorOpen}
-            onHarvest={handleHarvestProsperity}
-            onSave={handleSaveProsperity}
-            today={today}
-          />
-        ) : (
-          <>
-            <section
-              className="savings-command-bar"
-              aria-label="Thao tác khoản gửi"
+        <section
+          className="savings-command-bar"
+          aria-label="Thao tác khoản gửi"
+        >
+          <div>
+            <span className="section-kicker">TÍCH LŨY</span>
+            <strong>Quản lý các khoản gửi</strong>
+            <small>
+              Thêm khoản mới ngay tại đây, không cần cuộn về đầu trang.
+            </small>
+          </div>
+          <button type="button" onClick={openDepositForm}>
+            <span aria-hidden="true">+</span>
+            Thêm khoản gửi
+          </button>
+        </section>
+        {message && !depositFormOpen && mode === "add" && (
+          <div className="status-message savings-page-status" role="status">
+            <span aria-hidden="true">✓</span>
+            {message}
+            <button
+              type="button"
+              onClick={() => setMessage("")}
+              aria-label="Đóng thông báo"
             >
-              <div>
-                <span className="section-kicker">TÍCH LŨY</span>
-                <strong>Quản lý các khoản gửi</strong>
-                <small>
-                  Thêm khoản mới ngay tại đây, không cần cuộn về đầu trang.
-                </small>
-              </div>
-              <button type="button" onClick={openDepositForm}>
-                <span aria-hidden="true">+</span>
-                Thêm khoản gửi
-              </button>
-            </section>
-            {message && !depositFormOpen && mode === "add" && (
-              <div className="status-message savings-page-status" role="status">
-                <span aria-hidden="true">✓</span>
-                {message}
-                <button
-                  type="button"
-                  onClick={() => setMessage("")}
-                  aria-label="Đóng thông báo"
-                >
-                  ×
-                </button>
-              </div>
-            )}
-            <ActionCenter
-              maturityAlerts={maturityAlerts}
-              onOpenSettlement={openSettlement}
-              reminderCount={reminderCount}
-              today={today}
-            />
-            <SavingsOverview
-              savings={savings}
-              summary={summary}
-              today={today}
-            />
-            <MaturityCashflow
-              activeSavings={activeSavings}
-              maturityAlerts={maturityAlerts}
-              monthlyInterestTarget={monthlyInterestTarget}
-              today={today}
-            />
-            <InterestGoalPlanner
-              currentMonthlyInterestEstimate={currentMonthlyInterestEstimate}
-              currentPortfolio={currentPortfolio}
-              effectiveGoalRate={effectiveGoalRate}
-              goalContribution={goalContribution}
-              goalInterestRate={goalInterestRate}
-              goalMonthlyContribution={goalMonthlyContribution}
-              goalMonthlyInterest={goalMonthlyInterest}
-              goalPlan={goalPlan}
-              onGoalInterestRateChange={setGoalInterestRate}
-              onGoalMonthlyContributionChange={setGoalMonthlyContribution}
-              onGoalMonthlyInterestChange={setGoalMonthlyInterest}
-              suggestedGoalRate={suggestedGoalRate}
-            />
-            <SavingsList
-              accounts={finance.accounts}
-              collapsedRates={collapsedRates}
-              expandedHistoryId={expandedHistoryId}
-              onDelete={handleDelete}
-              onFinalizeItemName={finalizeItemName}
-              onOpenSettlement={openSettlement}
-              onPrepareItem={prepareItem}
-              onToggleGroup={toggleGroup}
-              onToggleHistory={(id) =>
-                setExpandedHistoryId((current) =>
-                  current === id ? null : id,
-                )
-              }
-              onUpdateItemName={updateItemName}
-              savings={savings}
-              today={today}
-            />
-            {settlingId !== null && (
-              <SettlementModal
-                accounts={vndAccounts}
-                draft={settlementDraft}
-                item={savings.find((candidate) => candidate.id === settlingId)}
-                onClose={closeSettlement}
-                onDraftChange={setSettlementDraft}
-                onSubmit={handleSettlement}
-              />
-            )}
-          </>
+              ×
+            </button>
+          </div>
+        )}
+        <ActionCenter
+          maturityAlerts={maturityAlerts}
+          onOpenSettlement={openSettlement}
+          reminderCount={reminderCount}
+          today={today}
+        />
+        <SavingsOverview
+          savings={savings}
+          summary={summary}
+          today={today}
+        />
+        <MaturityCashflow
+          activeSavings={activeSavings}
+          maturityAlerts={maturityAlerts}
+          monthlyInterestTarget={monthlyInterestTarget}
+          today={today}
+        />
+        <InterestGoalPlanner
+          currentMonthlyInterestEstimate={currentMonthlyInterestEstimate}
+          currentPortfolio={currentPortfolio}
+          effectiveGoalRate={effectiveGoalRate}
+          goalContribution={goalContribution}
+          goalInterestRate={goalInterestRate}
+          goalMonthlyContribution={goalMonthlyContribution}
+          goalMonthlyInterest={goalMonthlyInterest}
+          goalPlan={goalPlan}
+          onGoalInterestRateChange={setGoalInterestRate}
+          onGoalMonthlyContributionChange={setGoalMonthlyContribution}
+          onGoalMonthlyInterestChange={setGoalMonthlyInterest}
+          suggestedGoalRate={suggestedGoalRate}
+        />
+        <SavingsList
+          accounts={finance.accounts}
+          collapsedRates={collapsedRates}
+          expandedHistoryId={expandedHistoryId}
+          onDelete={handleDelete}
+          onFinalizeItemName={finalizeItemName}
+          onOpenSettlement={openSettlement}
+          onPrepareItem={prepareItem}
+          onToggleGroup={toggleGroup}
+          onToggleHistory={(id) =>
+            setExpandedHistoryId((current) =>
+              current === id ? null : id,
+            )
+          }
+          onUpdateItemName={updateItemName}
+          savings={savings}
+          today={today}
+        />
+        {settlingId !== null && (
+          <SettlementModal
+            accounts={vndAccounts}
+            draft={settlementDraft}
+            item={savings.find((candidate) => candidate.id === settlingId)}
+            onClose={closeSettlement}
+            onDraftChange={setSettlementDraft}
+            onSubmit={handleSettlement}
+          />
         )}
         <footer>
           <p>
@@ -2417,8 +2236,7 @@ export default function Home() {
           </p>
         </footer>
       </div>
-      {activeSavingsProduct === "accumulation" &&
-        depositFormOpen &&
+      {depositFormOpen &&
         mode === "add" && (
           <div
             className="savings-form-modal-backdrop"

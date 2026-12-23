@@ -407,40 +407,12 @@ test("includes linked savings lifecycle, settlement, and action reminders", asyn
   assert.match(page, /isItemExpanded \? "expanded" : "collapsed"/);
 });
 
-test("includes editable Phát lộc with complete VND funding and harvest flow", async () => {
-  const source = (
-    await Promise.all([
-      readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
-      readFile(new URL("../app/savings/prosperity-dashboard.tsx", import.meta.url), "utf8"),
-      readFile(new URL("../lib/prosperity.ts", import.meta.url), "utf8"),
-      readFile(new URL("../lib/finance.ts", import.meta.url), "utf8"),
-      readFile(new URL("../lib/app-state.ts", import.meta.url), "utf8"),
-      readFile(new URL("../app/savings/prosperity.css", import.meta.url), "utf8"),
-    ])
-  ).join("\n");
-
-  assert.match(source, /function handleSaveProsperity/);
-  assert.match(source, /function startEditing/);
-  assert.match(source, /Tài khoản nguồn/);
-  assert.match(source, /Tài khoản nhận khi thu hoạch/);
-  assert.match(source, /ngân hàng, ví điện tử hoặc tiền mặt/);
-  assert.match(source, /Lưu thay đổi/);
-  assert.match(source, /transaction\.linkedProsperityId !== id/);
-  assert.match(source, /reconcileProsperityFundingTransactions/);
-  assert.match(source, /prosperityPrincipal={prosperityPrincipal}/);
-  assert.match(source, /type: 'prosperity-settlement'/);
-  assert.match(source, /projectedTax/);
-  assert.match(source, /INTEREST_DEDUCTION_RATE/);
-  assert.match(source, /Thuế lợi nhuận \(5%\)/);
-  assert.match(source, /Lợi nhuận ròng dự kiến/);
-  assert.match(source, /const \[formOpen, setFormOpen\]/);
-  assert.match(source, /className='prosperity-command-bar'/);
-  assert.match(source, /'prosperity-modal-backdrop'/);
-  assert.match(source, /'prosperity-side-editor'/);
-  assert.match(source, /pageSideEditorOpen/);
-  assert.match(source, /Thêm khoản Phát lộc/);
-  assert.doesNotMatch(source, /getElementById\('prosperity-form'\)/);
-  assert.match(source, /@media \(max-width: 760px\)[\s\S]*\.prosperity-side-editor/);
+test("opens savings directly and preserves legacy backup data", async () => {
+  const page = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(page, /ProductSwitcher|ProsperityDashboard|Phát lộc|activeSavingsProduct/);
+  assert.match(page, /savings-command-bar/);
+  assert.match(page, /prosperity: prosperityItems/);
+  assert.match(page, /setProsperityItems\(repairedCore.prosperity\)/);
 });
 
 test("includes invite-only realtime cloud accounts with per-user database isolation", async () => {
